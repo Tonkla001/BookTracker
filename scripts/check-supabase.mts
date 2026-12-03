@@ -1,0 +1,50 @@
+// ตรวจว่าเชื่อม Supabase ถูกต้องหรือยัง
+// รัน: npm run check:supabase
+import { createClient } from "@supabase/supabase-js";
+
+const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
+const key = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
+let failed = false;
+
+function report(ok: boolean, label: string, hint = "") {
+  console.log(`${ok ? "✅" : "❌"} ${label}${!ok && hint ? `\n   → ${hint}` : ""}`);
+  if (!ok) failed = true;
+}
+
+if (!url || !key || url.includes("xxxx")) {
+  report(false, "พบค่าใน .env.local", "คัดลอก .env.local.example เป็น .env.local แล้วใส่ URL และ key ให้ครบ");
+  process.exit(1);
+}
+report(true, "พบค่าใน .env.local");
+if (key.startsWith("sb_secret_") || key.includes("service_role")) {
+  report(false, "ใช้ key ที่เปิดเผยได้", "นี่คือ secret key ห้ามใช้ในเว็บ ให้ใช้ anon หรือ publishable key แทน");
+  process.exit(1);
+}
+
+const supabase = createClient(url, key);
+
+function hintFor(message: string): string {
+  if (/does not exist|schema cache/i.test(message)) return "ยังไม่มีตาราง: รัน supabase/setup.sql ใน SQL Editor";
+  if (/permission denied/i.test(message)) return "ไม่มีสิทธิ์อ่านตาราง: รัน supabase/setup.sql ใหม่ (มีคำสั่ง grant อยู่ท้ายไฟล์)";
+  if (/invalid api key|jwt/i.test(message)) return "key ไม่ถูกต้อง: คัดลอก anon หรือ publishable key ใหม่อีกครั้ง";
+  if (/fetch failed|ENOTFOUND/i.test(message)) return "ติดต่อ URL ไม่ได้: ตรวจ NEXT_PUBLIC_SUPABASE_URL";
+  return message;
+}
+
+const series = await supabase.from("series").select("id", { count: "exact", head: true });
+report(!series.error, `อ่านตาราง series ได้${series.error ? "" : ` (${series.count} เรื่อง)`}`, hintFor(series.error?.message ?? ""));
+
+if (!series.error) {
+  const vols = await supabase.from("volumes").select("id", { count: "exact", head: true });
+  report(!vols.error && (vols.count ?? 0) > 0, `มีข้อมูลเล่ม (${vols.count ?? 0} เล่ม)`, "ตารางว่าง: รัน supabase/setup.sql");
+
+  const joined = await supabase.from("thai_editions").select("id, series(title_th), publisher:publishers(name)").limit(1);
+  report(!joined.error, "ดึงข้อมูลข้ามตารางได้", hintFor(joined.error?.message ?? ""));
+
+  // คนที่ไม่ได้ล็อกอินต้องเขียนข้อมูลผู้ใช้ไม่ได้ ถ้าเขียนได้แปลว่า RLS ไม่ทำงาน
+  const write = await supabase.from("follows").insert({ user_id: "00000000-0000-0000-0000-000000000000", edition_id: 1 });
+  report(!!write.error, "คนที่ไม่ได้ล็อกอินเขียนข้อมูลผู้ใช้ไม่ได้ (RLS ทำงาน)", "อันตราย: เปิด Row Level Security ให้ตาราง follows");
+}
+
+console.log(failed ? "\nยังมีจุดที่ต้องแก้" : "\nเชื่อม Supabase เรียบร้อย 🎉 รัน npm run dev ใหม่ได้เลย");
+process.exit(failed ? 1 : 0);

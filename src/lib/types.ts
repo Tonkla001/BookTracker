@@ -1,0 +1,50 @@
+export type Format = "manga" | "ln";
+export type EditionStatus = "ongoing" | "completed" | "hiatus" | "cancelled";
+
+export interface Publisher {
+  id: number;
+  name: string;
+  website?: string | null;
+}
+
+export interface Series {
+  id: number;
+  slug: string;
+  title_th: string;
+  title_en?: string | null;
+  title_jp?: string | null;
+  author?: string | null;
+  cover_url?: string | null;
+  jp_volumes?: number | null;
+}
+
+export interface Volume {
+  id: number;
+  edition_id: number;
+  number: number;
+  /** วันที่รูปแบบ YYYY-MM-DD หรือ null ถ้ายังไม่ประกาศ */
+  release_date: string | null;
+  price?: number | null;
+}
+
+export interface Edition {
+  id: number;
+  series_id: number;
+  publisher_id: number;
+  format: Format;
+  status: EditionStatus;
+}
+
+/** ฉบับไทยพร้อมข้อมูลที่เกี่ยวข้อง ใช้แสดงผลในหน้าเว็บ */
+export interface EditionDetail extends Edition {
+  series: Series;
+  publisher: Publisher;
+  volumes: Volume[];
+}
+
+/** เล่มที่กำลังจะวางขาย พร้อมข้อมูลเรื่อง ใช้ในหน้าแรกและปฏิทิน */
+export interface UpcomingVolume extends Volume {
+  series: Series;
+  publisher: Publisher;
+  format: Format;
+}

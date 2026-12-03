@@ -1,36 +1,95 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# 📚 ตามเล่ม: ติดตามมังงะและไลท์โนเวลฉบับแปลไทย
 
-## Getting Started
+> "เรื่องที่ตามอยู่ เล่มต่อไปออกเมื่อไร ฉันมีเล่มไหนแล้ว ขาดเล่มไหน และเรื่องนี้โดนดองหรือยัง"
 
-First, run the development server:
+## ปัญหา
+ข้อมูลมังงะและไลท์โนเวลฉบับแปลไทยกระจายอยู่ตามเพจ Facebook ของแต่ละสำนักพิมพ์ ส่วนเว็บอย่าง Goodreads หรือ MyAnimeList
+ไม่มีข้อมูลฉบับไทย แฟน ๆ เลยต้องคอยเช็กเองทีละเพจว่าเล่มใหม่ออกเมื่อไร และไม่มีทางรู้เลยว่าเรื่องที่ตามอยู่หยุดแปลไปแล้วหรือยัง
 
+## ฟีเจอร์
+- [x] หน้าแรก: เล่มที่วางขายใน 60 วันข้างหน้า
+- [x] ค้นหาเรื่องจากชื่อไทย อังกฤษ หรือญี่ปุ่น
+- [x] หน้ารายละเอียดเรื่อง: รายการเล่ม วันวางขาย ราคา และความคืบหน้าเทียบกับต้นฉบับญี่ปุ่น
+- [x] **ตัวบอกว่าเรื่องอาจโดนดอง**: คำนวณจากรอบการออกของเล่มที่ผ่านมา (`src/lib/stalled.ts`)
+- [x] ล็อกอินด้วยลิงก์ทางอีเมล ไม่ต้องตั้งรหัสผ่าน (Supabase Auth)
+- [x] กดติดตามเรื่อง และติ๊กเล่มที่มีแล้ว ทีละเล่มหรือทุกเล่มที่ออกแล้วในครั้งเดียว
+- [x] ชั้นหนังสือของฉัน: บอกว่าขาดเล่มไหน (เช่น "ขาดเล่ม 2, 4–9") เล่มถัดไปออกเมื่อไร และมูลค่าที่สะสม
+- [ ] ปฏิทินวันวางขาย
+- [ ] แจ้งเตือนทางอีเมลเมื่อมีเล่มใหม่
+- [ ] ระบบให้ผู้ใช้เสนอข้อมูล และหน้าแอดมินสำหรับอนุมัติ
+- [ ] ดึงข้อมูลต้นฉบับ (ปก ชื่อญี่ปุ่น จำนวนเล่ม) จาก AniList API
+
+## Tech stack
+Next.js 16 (App Router, Cache Components) · TypeScript · Tailwind CSS 4 · Supabase (PostgreSQL) · Vercel
+
+## เริ่มใช้งาน
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+npm install
+npm run dev        # เปิด http://localhost:3000
+npm test           # รันเทสต์
+```
+ถ้ายังไม่ได้ตั้งค่า Supabase เว็บจะเข้า**โหมดทดลอง** ซึ่งรันได้ทันทีโดยไม่ต้องมีฐานข้อมูล
+- ใช้ข้อมูลตัวอย่างใน `src/data/sample.ts` ทั้งเรื่อง สำนักพิมพ์ และวันที่เป็นข้อมูลสมมติ
+- ล็อกอินด้วยปุ่ม "เข้าสู่ระบบแบบทดลอง" และเก็บข้อมูลชั้นหนังสือไว้ใน cookie ของเบราว์เซอร์ ซึ่งเหมาะกับการเดโมเท่านั้น
+
+### เชื่อม Supabase
+1. สร้างโปรเจกต์ที่ [supabase.com](https://supabase.com) (แพ็กเกจฟรีใช้ได้) เลือก Region เป็น Singapore จะเร็วที่สุดสำหรับผู้ใช้ในไทย
+2. เปิด **SQL Editor** วางไฟล์ `supabase/setup.sql` ทั้งไฟล์ แล้วกด Run (ไฟล์นี้รวมตารางและข้อมูลตัวอย่างไว้แล้ว)
+3. ใส่ค่าในไฟล์ `.env.local` (ถ้ายังไม่มีไฟล์ ให้คัดลอกจาก `.env.local.example`) โดยใช้ค่าจาก **Project Settings > API Keys**
+   - `NEXT_PUBLIC_SUPABASE_URL`
+   - `NEXT_PUBLIC_SUPABASE_ANON_KEY`: ใช้ได้ทั้ง anon key หรือ publishable key แต่**ห้ามใช้ secret key หรือ service_role key**
+4. ตั้งค่าการล็อกอินที่ **Authentication > URL Configuration**
+   - Site URL: `http://localhost:3000` (พอ deploy แล้วให้เปลี่ยนเป็น URL จริง)
+   - Redirect URLs: เพิ่ม `http://localhost:3000/auth/callback` และ `https://<โดเมนของคุณ>/auth/callback`
+5. ตรวจการเชื่อมต่อด้วย `npm run check:supabase` แล้วรัน `npm run dev` ใหม่
+
+> - ลิงก์ในอีเมลมีอายุ 1 ชั่วโมงและใช้ได้ครั้งเดียว และต้องเปิดบนเครื่องที่รันเว็บอยู่ เพราะ `localhost` คือเครื่องที่เปิดลิงก์
+> - อีเมลที่ Supabase ส่งให้ฟรีมีโควตาจำกัดต่อชั่วโมง พอมีผู้ใช้จริงควรตั้งค่า SMTP ของตัวเอง เช่น Resend
+
+ถ้าแก้ข้อมูลตัวอย่างใน `src/data/sample.ts` ให้รัน `npm run seed:generate` เพื่อสร้าง `seed.sql` และ `setup.sql` ใหม่
+
+## โครงสร้างโปรเจกต์
+```
+src/
+  app/
+    page.tsx               หน้าแรก
+    search/page.tsx        หน้าค้นหา
+    series/[slug]/page.tsx หน้ารายละเอียดเรื่อง พร้อมปุ่มติดตามและปุ่ม "มีแล้ว"
+    shelf/page.tsx         ชั้นหนังสือของฉัน
+    login/page.tsx         เข้าสู่ระบบ
+    auth/callback/route.ts ปลายทางของลิงก์ในอีเมล ส่งต่อไป /auth/finish
+    auth/finish/page.tsx   อ่าน token หลัง # ในเบราว์เซอร์แล้วสร้าง session
+    auth/confirm/route.ts  แบบ token_hash ตรวจฝั่งเซิร์ฟเวอร์ (ใช้เมื่อมี custom SMTP)
+    actions.ts             Server Actions: ล็อกอิน ติดตาม และติ๊กเล่มที่มี
+  components/              UI ที่ใช้ร่วมกัน (การ์ด ปก ป้ายสถานะ)
+  lib/
+    data.ts                ดึงข้อมูลทั้งหมด (Supabase หรือข้อมูลตัวอย่าง)
+    stalled.ts             หลักการตรวจว่าเรื่องอาจโดนดอง พร้อมเทสต์
+    shelf.ts               คำนวณเล่มที่ขาด และย่อเลขเล่มเป็นช่วง พร้อมเทสต์
+    auth.ts / library.ts   ผู้ใช้ปัจจุบัน และข้อมูลติดตามกับเล่มที่มี (Supabase หรือ cookie)
+  proxy.ts                 ต่ออายุ session ของ Supabase ทุกครั้งที่มีคำขอเข้ามา
+    types.ts / format.ts
+  data/sample.ts           ข้อมูลตัวอย่าง
+supabase/
+  schema.sql               ตาราง และสิทธิ์การเข้าถึงข้อมูล (Row Level Security)
+  seed.sql                 สร้างจาก sample.ts
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+## การออกแบบที่น่าสนใจ
+- **ตารางเรื่อง (`series`) แยกจากตารางฉบับไทย (`thai_editions`)** เพราะเรื่องเดียวอาจมีทั้งฉบับมังงะและไลท์โนเวลที่ต่างสำนักพิมพ์กัน
+  ในข้อมูลตัวอย่างมีเรื่อง "เกิดใหม่เป็นบรรณารักษ์ต่างโลก" เป็นตัวอย่างกรณีนี้
+- **ตัวตรวจเรื่องดอง:** ใช้ระยะห่างเฉลี่ยของ 5 ช่วงล่าสุดมาคาดการณ์วันที่เล่มถัดไปควรออก ถ้าเลยกำหนดเกิน 1 รอบและเกิน 180 วัน
+  ถือว่าอาจโดนดอง แต่ถ้ามีเล่มที่ประกาศวันวางขายไว้แล้ว ถือว่าปกติเสมอ
+- **ความปลอดภัยของข้อมูลผู้ใช้:** ใช้ Row Level Security ของ PostgreSQL ผู้ใช้แต่ละคนจึงอ่านและแก้ได้เฉพาะแถวของตัวเอง
+  แม้จะส่งคำขอตรงไปที่ Supabase API ก็ตาม ฝั่งเซิร์ฟเวอร์ตรวจตัวตนด้วย `getClaims()` ซึ่งตรวจลายเซ็นของ token ด้วย
+- **ปุ่มต่าง ๆ ใช้ Server Actions ผ่าน `<form>`** จึงยังกดได้แม้ JavaScript ยังโหลดไม่เสร็จ
+- **วันที่ใช้เวลาประเทศไทย (Asia/Bangkok)** ไม่ใช้เวลาของเซิร์ฟเวอร์ เพราะ Vercel รันด้วยเวลา UTC
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
-
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
-
-## Learn More
-
-To learn more about Next.js, take a look at the following resources:
-
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
-
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+## ข้อจำกัดที่รู้อยู่
+- **ล็อกอินใช้ implicit flow:** token มาในลิงก์หลังเครื่องหมาย `#` และหน้า `/auth/finish` อ่านในเบราว์เซอร์ ข้อดีคือเปิดลิงก์จากเบราว์เซอร์ไหนก็ได้
+  แต่ Supabase แนะนำแบบ `token_hash` ที่ตรวจฝั่งเซิร์ฟเวอร์มากกว่า ซึ่งต้องแก้เทมเพลตอีเมล และ Supabase ให้แก้ได้เฉพาะเมื่อตั้ง custom SMTP แล้ว
+  (หน้า `/auth/confirm` เตรียมไว้แล้ว) เมื่อมี SMTP ให้เปลี่ยนลิงก์ในเทมเพลต Magic Link และ Confirm signup เป็น
+  `{{ .SiteURL }}/auth/confirm?token_hash={{ .TokenHash }}&type=email` แล้วเอา `flowType: "implicit"` ออกจาก `src/app/actions.ts`
+- ค้นหาผ่าน Supabase ยังไม่รองรับการหาคำที่มีเครื่องหมายเหนืออักษร เช่น พิมพ์ "cafe" แล้วไม่เจอ "Café"
+  (ข้อมูลตัวอย่างรองรับแล้ว) ถ้าจะแก้ ให้เปิดใช้ extension `unaccent` ใน Supabase
+- เรื่องที่ยังมีแค่เล่มเดียว ระบบยังสรุปรอบการออกไม่ได้

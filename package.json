@@ -6,9 +6,14 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "lint": "eslint"
+    "lint": "eslint",
+    "seed:generate": "node scripts/generate-seed.mts",
+    "test": "node --test src/**/*.test.ts",
+    "check:supabase": "node --env-file-if-exists=.env.local scripts/check-supabase.mts"
   },
   "dependencies": {
+    "@supabase/ssr": "^0.12.7",
+    "@supabase/supabase-js": "^2.120.0",
     "next": "16.5.0",
     "react": "19.3.1",
     "react-dom": "19.3.1"
