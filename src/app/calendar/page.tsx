@@ -13,7 +13,7 @@ const WEEKDAYS = ["อา.", "จ.", "อ.", "พ.", "พฤ.", "ศ.", "ส."];
 
 export default function CalendarPage(props: PageProps<"/calendar">) {
   return (
-    <Suspense fallback={<div className="h-[32rem] animate-pulse rounded-2xl bg-zinc-800" />}>
+    <Suspense fallback={<div className="h-[32rem] animate-pulse rounded-2xl bg-slate-800" />}>
       <Calendar searchParams={props.searchParams} />
     </Suspense>
   );
@@ -52,26 +52,26 @@ async function Calendar({ searchParams }: { searchParams: PageProps<"/calendar">
       </div>
 
       <div className="flex flex-wrap items-center gap-3">
-        <h2 className="text-xl font-semibold text-rose-400">{thaiMonthName(month)}</h2>
-        <div className="flex rounded-lg border border-zinc-800 bg-zinc-900 p-0.5 text-sm">
+        <h2 className="text-xl font-semibold text-blue-400">{thaiMonthName(month)}</h2>
+        <div className="flex rounded-lg border border-slate-800 bg-slate-900 p-0.5 text-sm">
           <Tab href={href(month, false)} active={!onlyMine} label="ทุกเรื่อง" />
           {user ? (
             <Tab href={href(month, true)} active={onlyMine} label="เฉพาะที่ติดตาม" />
           ) : (
-            <Link href="/login" className="rounded-md px-3 py-1 text-zinc-500 hover:text-zinc-300" title="เข้าสู่ระบบเพื่อดูเฉพาะเรื่องที่ติดตาม">
+            <Link href="/login" className="rounded-md px-3 py-1 text-slate-500 hover:text-slate-300" title="เข้าสู่ระบบเพื่อดูเฉพาะเรื่องที่ติดตาม">
               เฉพาะที่ติดตาม
             </Link>
           )}
         </div>
-        <p className="text-sm text-zinc-400">
+        <p className="text-sm text-slate-400">
           {volumes.length} เล่ม
           {volumes.length > 0 && <> · {onlyMine ? "งบที่ต้องเตรียม" : "รวม"} {baht(total)}</>}
         </p>
       </div>
 
       {/* จอใหญ่: ตารางปฏิทิน */}
-      <div className="hidden overflow-hidden rounded-2xl border border-zinc-800 bg-zinc-900 md:block">
-        <div className="grid grid-cols-7 border-b border-zinc-800 bg-zinc-800/50 text-center text-xs font-medium text-zinc-400">
+      <div className="hidden overflow-hidden rounded-2xl border border-slate-800 bg-slate-900 md:block">
+        <div className="grid grid-cols-7 border-b border-slate-800 bg-slate-800/50 text-center text-xs font-medium text-slate-400">
           {WEEKDAYS.map((d) => (
             <div key={d} className="py-2">
               {d}
@@ -79,7 +79,7 @@ async function Calendar({ searchParams }: { searchParams: PageProps<"/calendar">
           ))}
         </div>
         {monthGrid(month).map((week, i) => (
-          <div key={i} className="grid grid-cols-7 border-b border-zinc-800 last:border-b-0">
+          <div key={i} className="grid grid-cols-7 border-b border-slate-800 last:border-b-0">
             {week.map((date, j) => (
               <DayCell key={j} date={date} today={today} volumes={date ? (byDate.get(date) ?? []) : []} />
             ))}
@@ -90,12 +90,12 @@ async function Calendar({ searchParams }: { searchParams: PageProps<"/calendar">
       {/* จอเล็ก: รายการเรียงตามวัน */}
       <div className="md:hidden">
         {byDate.size === 0 ? (
-          <p className="rounded-xl border border-dashed border-zinc-700 p-8 text-center text-zinc-400">เดือนนี้ยังไม่มีเล่มที่ประกาศวันวางขาย</p>
+          <p className="rounded-xl border border-dashed border-slate-700 p-8 text-center text-slate-400">เดือนนี้ยังไม่มีเล่มที่ประกาศวันวางขาย</p>
         ) : (
           <ul className="flex flex-col gap-3">
             {[...byDate].map(([date, list]) => (
-              <li key={date} className="rounded-xl border border-zinc-800 bg-zinc-900 p-3">
-                <div className={`mb-2 text-sm font-semibold ${date === today ? "text-rose-400" : "text-zinc-400"}`}>
+              <li key={date} className="rounded-xl border border-slate-800 bg-slate-900 p-3">
+                <div className={`mb-2 text-sm font-semibold ${date === today ? "text-blue-400" : "text-slate-400"}`}>
                   {new Date(`${date}T00:00:00Z`).toLocaleDateString("th-TH", { weekday: "long", day: "numeric", month: "long", timeZone: "UTC" })}
                   {date === today && " · วันนี้"}
                 </div>
@@ -106,9 +106,9 @@ async function Calendar({ searchParams }: { searchParams: PageProps<"/calendar">
                         <Cover series={v.series} size="sm" />
                         <div className="min-w-0 flex-1">
                           <div className="truncate font-medium">
-                            {v.series.title_th} <span className="text-zinc-400">เล่ม {v.number}</span>
+                            {v.series.title_th} <span className="text-slate-400">เล่ม {v.number}</span>
                           </div>
-                          <div className="text-xs text-zinc-400">{v.publisher.name}</div>
+                          <div className="text-xs text-slate-400">{v.publisher.name}</div>
                         </div>
                         <FormatBadge format={v.format} />
                       </Link>
@@ -125,14 +125,14 @@ async function Calendar({ searchParams }: { searchParams: PageProps<"/calendar">
 }
 
 function DayCell({ date, today, volumes }: { date: string | null; today: string; volumes: UpcomingVolume[] }) {
-  if (!date) return <div className="min-h-28 border-r border-zinc-800 bg-zinc-950/40 last:border-r-0" />;
+  if (!date) return <div className="min-h-28 border-r border-slate-800 bg-slate-950/40 last:border-r-0" />;
   const isToday = date === today;
   const isPast = date < today;
   return (
-    <div className={`min-h-28 border-r border-zinc-800 p-1.5 last:border-r-0 ${isPast ? "bg-zinc-950/40" : ""}`}>
+    <div className={`min-h-28 border-r border-slate-800 p-1.5 last:border-r-0 ${isPast ? "bg-slate-950/40" : ""}`}>
       <div
         className={`mb-1 flex h-6 w-6 items-center justify-center rounded-full text-xs ${
-          isToday ? "bg-rose-600 font-bold text-white" : isPast ? "text-zinc-500" : "text-zinc-300"
+          isToday ? "bg-blue-600 font-bold text-white" : isPast ? "text-slate-500" : "text-slate-300"
         }`}
       >
         {Number(date.slice(8))}
@@ -158,7 +158,7 @@ function DayCell({ date, today, volumes }: { date: string | null; today: string;
 
 function NavButton({ href, label }: { href: string; label: string }) {
   return (
-    <Link href={href} className="rounded-lg border border-zinc-800 bg-zinc-900 px-3 py-1.5 text-sm hover:bg-zinc-800">
+    <Link href={href} className="rounded-lg border border-slate-800 bg-slate-900 px-3 py-1.5 text-sm hover:bg-slate-800">
       {label}
     </Link>
   );
@@ -166,7 +166,7 @@ function NavButton({ href, label }: { href: string; label: string }) {
 
 function Tab({ href, active, label }: { href: string; active: boolean; label: string }) {
   return (
-    <Link href={href} className={`rounded-md px-3 py-1 ${active ? "bg-rose-600 text-white" : "text-zinc-400 hover:text-zinc-100"}`}>
+    <Link href={href} className={`rounded-md px-3 py-1 ${active ? "bg-blue-600 text-white" : "text-slate-400 hover:text-slate-100"}`}>
       {label}
     </Link>
   );

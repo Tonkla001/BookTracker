@@ -17,9 +17,9 @@ export function LoginForm() {
         type="email"
         required
         placeholder="you@example.com"
-        className="rounded-lg border border-zinc-700 bg-zinc-950 px-4 py-2.5 outline-none focus:border-rose-500 focus:ring-2 focus:ring-rose-500/30"
+        className="rounded-lg border border-slate-700 bg-slate-950 px-4 py-2.5 outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-500/30"
       />
-      <SubmitButton className="rounded-lg bg-rose-600 px-5 py-2.5 font-medium text-white hover:bg-rose-700">
+      <SubmitButton className="rounded-lg bg-blue-600 px-5 py-2.5 font-medium text-white hover:bg-blue-700">
         ส่งลิงก์เข้าสู่ระบบ
       </SubmitButton>
       {state && (

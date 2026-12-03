@@ -48,11 +48,11 @@ export function FinishLogin() {
           <br />
           ลิงก์อาจหมดอายุหรือถูกใช้ไปแล้ว ลองขอลิงก์ใหม่อีกครั้ง
         </p>
-        <Link href="/login" className="text-sm text-rose-400 hover:underline">
+        <Link href="/login" className="text-sm text-blue-400 hover:underline">
           ← กลับไปหน้าเข้าสู่ระบบ
         </Link>
       </div>
     );
   }
-  return <p className="text-zinc-400">กำลังเข้าสู่ระบบ...</p>;
+  return <p className="text-slate-400">กำลังเข้าสู่ระบบ...</p>;
 }

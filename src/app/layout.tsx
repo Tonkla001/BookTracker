@@ -12,31 +12,31 @@ const notoThai = Noto_Sans_Thai({
 });
 
 export const metadata: Metadata = {
-  title: "ตามเล่ม – ติดตามมังงะและไลท์โนเวลฉบับแปลไทย",
+  title: "NextVol – ติดตามมังงะและไลท์โนเวลฉบับแปลไทย",
   description: "เช็กวันวางขายเล่มใหม่ เล่มไหนมีแล้ว เล่มไหนขาด และเรื่องไหนโดนดอง",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html lang="th" className={`${notoThai.variable} h-full antialiased`} style={{ colorScheme: "dark" }}>
-      <body className="flex min-h-full flex-col bg-zinc-950 text-zinc-100">
+      <body className="flex min-h-full flex-col bg-black text-slate-100">
         {usingSampleData && (
           <div className="bg-amber-500/15 px-4 py-1.5 text-center text-xs text-amber-300">
             กำลังใช้ข้อมูลตัวอย่าง (เรื่องและวันที่ทั้งหมดเป็นข้อมูลสมมติ) ตั้งค่า Supabase ใน .env.local เพื่อใช้ข้อมูลจริง
           </div>
         )}
-        <header className="sticky top-0 z-10 border-b border-zinc-800 bg-zinc-900/90 backdrop-blur">
+        <header className="sticky top-0 z-10 border-b border-slate-800 bg-black/80 backdrop-blur">
           <nav className="mx-auto flex max-w-6xl flex-wrap items-center gap-x-5 gap-y-2 whitespace-nowrap px-4 py-3">
-            <Link href="/" className="text-xl font-bold text-rose-400">
-              📚 ตามเล่ม
+            <Link href="/" className="text-xl font-bold tracking-tight" aria-label="NextVol หน้าแรก">
+              Next<span className="text-blue-500">Vol</span>
             </Link>
-            <Link href="/search" className="text-sm text-zinc-400 hover:text-zinc-100">
+            <Link href="/search" className="text-sm text-slate-400 hover:text-slate-100">
               ทุกเรื่อง
             </Link>
-            <Link href="/calendar" className="text-sm text-zinc-400 hover:text-zinc-100">
+            <Link href="/calendar" className="text-sm text-slate-400 hover:text-slate-100">
               ปฏิทิน
             </Link>
-            <Link href="/shelf" className="text-sm text-zinc-400 hover:text-zinc-100">
+            <Link href="/shelf" className="text-sm text-slate-400 hover:text-slate-100">
               ชั้นหนังสือของฉัน
             </Link>
             <div className="ml-auto">
@@ -47,7 +47,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
           </nav>
         </header>
         <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-8">{children}</main>
-        <footer className="border-t border-zinc-800 py-6 text-center text-xs text-zinc-400">
+        <footer className="border-t border-slate-800 py-6 text-center text-xs text-slate-400">
           ข้อมูลต้นฉบับจาก AniList · ข้อมูลฉบับไทยมาจากผู้ใช้ช่วยกันเพิ่ม
         </footer>
       </body>

@@ -25,7 +25,7 @@ async function Results({ searchParams }: { searchParams: PageProps<"/search">["s
   return (
     <>
       <SearchBox defaultValue={query} />
-      <p className="text-sm text-zinc-400">
+      <p className="text-sm text-slate-400">
         {query ? `พบ ${editions.length} รายการสำหรับ "${query}"` : `ทั้งหมด ${editions.length} รายการ`}
       </p>
       {editions.length > 0 ? (
@@ -35,7 +35,7 @@ async function Results({ searchParams }: { searchParams: PageProps<"/search">["s
           ))}
         </div>
       ) : (
-        <p className="rounded-xl border border-dashed border-zinc-700 p-8 text-center text-zinc-400">
+        <p className="rounded-xl border border-dashed border-slate-700 p-8 text-center text-slate-400">
           ไม่พบเรื่องนี้ ถ้ารู้ว่ามีฉบับแปลไทย ช่วยเพิ่มข้อมูลได้ (เร็ว ๆ นี้)
         </p>
       )}

@@ -61,21 +61,21 @@ export function EditionCard({ edition, today }: { edition: EditionDetail; today:
   return (
     <Link
       href={`/series/${edition.series.slug}`}
-      className="group flex flex-col gap-2 rounded-xl border border-zinc-800 bg-zinc-900 p-3 transition hover:-translate-y-0.5 hover:shadow-md"
+      className="group flex flex-col gap-2 rounded-xl border border-slate-800 bg-slate-900 p-3 transition hover:-translate-y-0.5 hover:shadow-md"
     >
       <Cover series={edition.series} />
       <div className="flex flex-wrap gap-1">
         <FormatBadge format={edition.format} />
         <StalledBadge edition={edition} today={today} />
       </div>
-      <h3 className="font-semibold leading-snug group-hover:text-rose-400">{edition.series.title_th}</h3>
-      <p className="text-xs text-zinc-400">{edition.publisher.name}</p>
-      <p className="mt-auto text-sm text-zinc-300">
+      <h3 className="font-semibold leading-snug group-hover:text-blue-400">{edition.series.title_th}</h3>
+      <p className="text-xs text-slate-400">{edition.publisher.name}</p>
+      <p className="mt-auto text-sm text-slate-300">
         {released.length > 0 ? <>ไทยออกถึงเล่ม {released[released.length - 1].number}</> : "ไทยยังไม่ออก"}
-        {edition.series.jp_volumes ? <span className="text-zinc-500"> / ญี่ปุ่น {edition.series.jp_volumes}</span> : null}
+        {edition.series.jp_volumes ? <span className="text-slate-500"> / ญี่ปุ่น {edition.series.jp_volumes}</span> : null}
       </p>
       {next && (
-        <p className="text-xs text-rose-400">
+        <p className="text-xs text-blue-400">
           เล่ม {next.number}: {thaiDate(next.release_date)}
         </p>
       )}
@@ -87,7 +87,7 @@ export function CardGridSkeleton({ count = 5 }: { count?: number }) {
   return (
     <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-5">
       {Array.from({ length: count }, (_, i) => (
-        <div key={i} className="h-80 animate-pulse rounded-xl bg-zinc-800" />
+        <div key={i} className="h-80 animate-pulse rounded-xl bg-slate-800" />
       ))}
     </div>
   );
