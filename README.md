@@ -1,10 +1,18 @@
 # 📚 NextVol: ติดตามมังงะและไลท์โนเวลฉบับแปลไทย
 
+[![CI](https://github.com/Tonkla001/BookTracker/actions/workflows/ci.yml/badge.svg)](https://github.com/Tonkla001/BookTracker/actions/workflows/ci.yml)
+
 > "เรื่องที่ตามอยู่ เล่มต่อไปออกเมื่อไร ฉันมีเล่มไหนแล้ว ขาดเล่มไหน และเรื่องนี้โดนดองหรือยัง"
 
 **🔗 ลองใช้งานจริง: https://book-tracker-green-one.vercel.app**
 
 สร้างด้วย Next.js 16, Supabase, Tailwind CSS 4 และ AniList API · deploy บน Vercel
+
+![หน้าแรกของ NextVol: เล่มที่จะวางขายใน 60 วัน พร้อมปกจาก AniList](docs/screenshots/home.png)
+
+| ปฏิทินวันวางขาย | หน้ารายละเอียดเรื่อง | บนมือถือ |
+|---|---|---|
+| ![ปฏิทินวันวางขายรายเดือน](docs/screenshots/calendar.png) | ![หน้ารายละเอียดเรื่อง Frieren](docs/screenshots/series.png) | ![ปฏิทินบนจอมือถือ](docs/screenshots/mobile.png) |
 
 ## ปัญหา
 ข้อมูลมังงะและไลท์โนเวลฉบับแปลไทยกระจายอยู่ตามเพจ Facebook ของแต่ละสำนักพิมพ์ ส่วนเว็บอย่าง Goodreads หรือ MyAnimeList
@@ -22,7 +30,8 @@
 - [ ] แจ้งเตือนทางอีเมลเมื่อมีเล่มใหม่
 - [ ] ระบบให้ผู้ใช้เสนอข้อมูล และหน้าแอดมินสำหรับอนุมัติ
 - [x] ดึงปก ชื่อญี่ปุ่น ผู้แต่ง และจำนวนเล่มต้นฉบับจาก AniList API (cache ไว้ 1 วันด้วย `"use cache"`)
-- [x] ธีมมืดทั้งเว็บ
+- [x] ธีมมืดสีดำ-น้ำเงินทั้งเว็บ หน้า 404 ภาษาไทย และรูปพรีวิวตอนแชร์ลิงก์ (`opengraph-image.tsx`)
+- [x] GitHub Actions: lint, เช็ก type, รันเทสต์ และ build ทุกครั้งที่ push
 
 ## Tech stack
 Next.js 16 (App Router, Cache Components) · TypeScript · Tailwind CSS 4 · Supabase (PostgreSQL) · Vercel

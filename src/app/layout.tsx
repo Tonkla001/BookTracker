@@ -11,9 +11,25 @@ const notoThai = Noto_Sans_Thai({
   subsets: ["thai", "latin"],
 });
 
+// บน Vercel ใช้โดเมนจริงของโปรเจกต์ (เปลี่ยนตามเองถ้าเปลี่ยนโดเมน) ตอนรันในเครื่องใช้ localhost
+const siteUrl = process.env.VERCEL_PROJECT_PRODUCTION_URL
+  ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}`
+  : "http://localhost:3000";
+
+const description = "เช็กวันวางขายเล่มใหม่ เล่มไหนมีแล้ว เล่มไหนขาด และเรื่องไหนโดนดอง";
+
 export const metadata: Metadata = {
+  metadataBase: new URL(siteUrl),
   title: "NextVol – ติดตามมังงะและไลท์โนเวลฉบับแปลไทย",
-  description: "เช็กวันวางขายเล่มใหม่ เล่มไหนมีแล้ว เล่มไหนขาด และเรื่องไหนโดนดอง",
+  description,
+  openGraph: {
+    siteName: "NextVol",
+    title: "NextVol – ติดตามมังงะและไลท์โนเวลฉบับแปลไทย",
+    description,
+    locale: "th_TH",
+    type: "website",
+  },
+  twitter: { card: "summary_large_image" },
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
