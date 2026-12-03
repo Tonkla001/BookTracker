@@ -3,3 +3,8 @@
 @theme inline {
   --font-sans: var(--font-noto-thai), system-ui, sans-serif;
 }
+
+/* ธีมมืดทั้งเว็บ: ให้ช่องกรอก แถบเลื่อน และปฏิทินในฟอร์มของเบราว์เซอร์เป็นสีเข้มด้วย */
+:root {
+  color-scheme: dark;
+}

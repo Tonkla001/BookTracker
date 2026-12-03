@@ -14,9 +14,9 @@ export async function UserMenu() {
   }
   return (
     <div className="flex items-center gap-3 text-sm">
-      <span className="hidden text-zinc-500 sm:inline">{user.email}</span>
+      <span className="hidden text-zinc-400 sm:inline">{user.email}</span>
       <form action={logout}>
-        <SubmitButton className="text-zinc-500 hover:text-zinc-900">ออกจากระบบ</SubmitButton>
+        <SubmitButton className="text-zinc-400 hover:text-zinc-100">ออกจากระบบ</SubmitButton>
       </form>
     </div>
   );

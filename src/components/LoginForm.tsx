@@ -17,13 +17,13 @@ export function LoginForm() {
         type="email"
         required
         placeholder="you@example.com"
-        className="rounded-lg border border-zinc-300 px-4 py-2.5 outline-none focus:border-rose-500 focus:ring-2 focus:ring-rose-200"
+        className="rounded-lg border border-zinc-700 bg-zinc-950 px-4 py-2.5 outline-none focus:border-rose-500 focus:ring-2 focus:ring-rose-500/30"
       />
       <SubmitButton className="rounded-lg bg-rose-600 px-5 py-2.5 font-medium text-white hover:bg-rose-700">
         ส่งลิงก์เข้าสู่ระบบ
       </SubmitButton>
       {state && (
-        <p className={`text-sm ${state.ok ? "text-emerald-700" : "text-red-600"}`} role="status">
+        <p className={`text-sm ${state.ok ? "text-emerald-400" : "text-red-400"}`} role="status">
           {state.message}
         </p>
       )}

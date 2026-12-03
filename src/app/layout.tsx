@@ -18,22 +18,25 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="th" className={`${notoThai.variable} h-full antialiased`}>
-      <body className="flex min-h-full flex-col bg-zinc-50 text-zinc-900">
+    <html lang="th" className={`${notoThai.variable} h-full antialiased`} style={{ colorScheme: "dark" }}>
+      <body className="flex min-h-full flex-col bg-zinc-950 text-zinc-100">
         {usingSampleData && (
-          <div className="bg-amber-100 px-4 py-1.5 text-center text-xs text-amber-900">
+          <div className="bg-amber-500/15 px-4 py-1.5 text-center text-xs text-amber-300">
             กำลังใช้ข้อมูลตัวอย่าง (เรื่องและวันที่ทั้งหมดเป็นข้อมูลสมมติ) ตั้งค่า Supabase ใน .env.local เพื่อใช้ข้อมูลจริง
           </div>
         )}
-        <header className="border-b border-zinc-200 bg-white">
-          <nav className="mx-auto flex max-w-6xl items-center gap-6 px-4 py-3">
-            <Link href="/" className="text-xl font-bold text-rose-600">
+        <header className="sticky top-0 z-10 border-b border-zinc-800 bg-zinc-900/90 backdrop-blur">
+          <nav className="mx-auto flex max-w-6xl flex-wrap items-center gap-x-5 gap-y-2 whitespace-nowrap px-4 py-3">
+            <Link href="/" className="text-xl font-bold text-rose-400">
               📚 ตามเล่ม
             </Link>
-            <Link href="/search" className="text-sm text-zinc-600 hover:text-zinc-900">
+            <Link href="/search" className="text-sm text-zinc-400 hover:text-zinc-100">
               ทุกเรื่อง
             </Link>
-            <Link href="/shelf" className="text-sm text-zinc-600 hover:text-zinc-900">
+            <Link href="/calendar" className="text-sm text-zinc-400 hover:text-zinc-100">
+              ปฏิทิน
+            </Link>
+            <Link href="/shelf" className="text-sm text-zinc-400 hover:text-zinc-100">
               ชั้นหนังสือของฉัน
             </Link>
             <div className="ml-auto">
@@ -44,7 +47,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
           </nav>
         </header>
         <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-8">{children}</main>
-        <footer className="border-t border-zinc-200 py-6 text-center text-xs text-zinc-500">
+        <footer className="border-t border-zinc-800 py-6 text-center text-xs text-zinc-400">
           ข้อมูลต้นฉบับจาก AniList · ข้อมูลฉบับไทยมาจากผู้ใช้ช่วยกันเพิ่ม
         </footer>
       </body>

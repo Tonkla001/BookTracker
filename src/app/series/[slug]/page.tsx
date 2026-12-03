@@ -14,7 +14,7 @@ import type { EditionDetail } from "@/lib/types";
 
 export default function SeriesPage(props: PageProps<"/series/[slug]">) {
   return (
-    <Suspense fallback={<div className="h-96 animate-pulse rounded-2xl bg-zinc-200" />}>
+    <Suspense fallback={<div className="h-96 animate-pulse rounded-2xl bg-zinc-800" />}>
       <SeriesDetail params={props.params} />
     </Suspense>
   );
@@ -36,10 +36,15 @@ async function SeriesDetail({ params }: { params: PageProps<"/series/[slug]">["p
         <Cover series={series} size="lg" />
         <div className="flex flex-col gap-1">
           <h1 className="text-3xl font-bold">{series.title_th}</h1>
-          {series.title_en && <p className="text-zinc-600">{series.title_en}</p>}
-          {series.title_jp && <p className="text-zinc-400">{series.title_jp}</p>}
+          {series.title_en && <p className="text-zinc-400">{series.title_en}</p>}
+          {series.title_jp && <p className="text-zinc-500">{series.title_jp}</p>}
           {series.author && <p className="mt-2 text-sm">ผู้แต่ง: {series.author}</p>}
           {series.jp_volumes && <p className="text-sm">ต้นฉบับญี่ปุ่น: {series.jp_volumes} เล่ม</p>}
+          {series.anilist_url && (
+            <a href={series.anilist_url} target="_blank" rel="noopener noreferrer" className="mt-2 text-sm text-sky-400 hover:underline">
+              ดูข้อมูลต้นฉบับบน AniList ↗
+            </a>
+          )}
         </div>
       </section>
 
@@ -64,16 +69,19 @@ function EditionSection({
 }) {
   const following = library?.followed.has(edition.id) ?? false;
   const ownedCount = library ? edition.volumes.filter((v) => library.owned.has(v.id)).length : 0;
-  const released = edition.volumes.filter((v) => v.release_date && v.release_date <= today).length;
+  const releasedVolumes = edition.volumes.filter((v) => v.release_date && v.release_date <= today);
+  const released = releasedVolumes.length;
+  // เลขเล่มล่าสุดที่ไทยออก (รายการอาจไม่ได้เริ่มที่เล่ม 1 ถ้ายังกรอกข้อมูลเล่มเก่าไม่ครบ)
+  const latest = releasedVolumes.at(-1)?.number ?? 0;
   const stalled = checkStalled(edition.volumes, edition.status, new Date(`${today}T00:00:00Z`));
-  const progress = jpVolumes ? Math.min(100, Math.round((released / jpVolumes) * 100)) : null;
+  const progress = jpVolumes ? Math.min(100, Math.round((latest / jpVolumes) * 100)) : null;
 
   return (
-    <section className="rounded-2xl border border-zinc-200 bg-white p-5">
+    <section className="rounded-2xl border border-zinc-800 bg-zinc-900 p-5">
       <div className="mb-4 flex flex-wrap items-center gap-2">
         <FormatBadge format={edition.format} />
         <h2 className="text-lg font-bold">{edition.publisher.name}</h2>
-        <span className="text-sm text-zinc-500">· {statusLabel[edition.status]}</span>
+        <span className="text-sm text-zinc-400">· {statusLabel[edition.status]}</span>
         <StalledBadge edition={edition} today={today} />
         <div className="ml-auto flex items-center gap-2">
           {library ? (
@@ -81,7 +89,7 @@ function EditionSection({
               {ownedCount < released && (
                 <form action={markAllReleasedOwned}>
                   <input type="hidden" name="editionId" value={edition.id} />
-                  <SubmitButton className="rounded-lg border border-zinc-300 px-3 py-1.5 text-sm hover:bg-zinc-50">
+                  <SubmitButton className="rounded-lg border border-zinc-700 px-3 py-1.5 text-sm hover:bg-zinc-800">
                     มีครบทุกเล่มที่ออกแล้ว
                   </SubmitButton>
                 </form>
@@ -91,7 +99,7 @@ function EditionSection({
                 <input type="hidden" name="on" value={following ? "0" : "1"} />
                 <SubmitButton
                   className={`rounded-lg px-3 py-1.5 text-sm font-medium ${
-                    following ? "bg-rose-50 text-rose-700 hover:bg-rose-100" : "bg-rose-600 text-white hover:bg-rose-700"
+                    following ? "bg-rose-500/15 text-rose-300 hover:bg-rose-500/25" : "bg-rose-600 text-white hover:bg-rose-700"
                   }`}
                 >
                   {following ? "✓ กำลังติดตาม" : "+ ติดตาม"}
@@ -107,7 +115,7 @@ function EditionSection({
       </div>
 
       <div className="mb-4 grid gap-3 text-sm sm:grid-cols-3">
-        <Stat label="ไทยออกแล้ว" value={library ? `${released} เล่ม (คุณมี ${ownedCount})` : `${released} เล่ม`} />
+        <Stat label="ไทยออกถึง" value={latest ? `เล่ม ${latest}${library ? ` (คุณมี ${ownedCount} เล่ม)` : ""}` : "ยังไม่ออก"} />
         <Stat label="ออกเฉลี่ยทุก" value={stalled.averageGapDays ? `${stalled.averageGapDays} วัน` : "-"} />
         <Stat
           label="เล่มถัดไปควรออกราว"
@@ -117,21 +125,21 @@ function EditionSection({
 
       {progress !== null && (
         <div className="mb-5">
-          <div className="mb-1 flex justify-between text-xs text-zinc-500">
+          <div className="mb-1 flex justify-between text-xs text-zinc-400">
             <span>ตามต้นฉบับญี่ปุ่น</span>
             <span>
-              {released}/{jpVolumes} เล่ม ({progress}%)
+              {latest}/{jpVolumes} เล่ม ({progress}%)
             </span>
           </div>
-          <div className="h-2 rounded-full bg-zinc-100">
+          <div className="h-2 rounded-full bg-zinc-800">
             <div className="h-2 rounded-full bg-rose-500" style={{ width: `${progress}%` }} />
           </div>
         </div>
       )}
 
       <table className="w-full text-sm">
-        <thead className="text-left text-zinc-500">
-          <tr className="border-b border-zinc-100">
+        <thead className="text-left text-zinc-400">
+          <tr className="border-b border-zinc-800">
             <th className="py-2 font-normal">เล่ม</th>
             <th className="py-2 font-normal">วันวางขาย</th>
             <th className="py-2 text-right font-normal">ราคา</th>
@@ -142,11 +150,11 @@ function EditionSection({
           {edition.volumes.map((v) => {
             const upcoming = !v.release_date || v.release_date > today;
             return (
-              <tr key={v.id} className={`border-b border-zinc-50 ${upcoming ? "text-rose-600" : ""}`}>
+              <tr key={v.id} className={`border-b border-zinc-800/60 ${upcoming ? "text-rose-400" : ""}`}>
                 <td className="py-2">เล่ม {v.number}</td>
                 <td className="py-2">
                   {thaiDate(v.release_date)}
-                  {upcoming && <span className="ml-2 rounded bg-rose-50 px-1.5 text-xs">เร็ว ๆ นี้</span>}
+                  {upcoming && <span className="ml-2 rounded bg-rose-500/15 px-1.5 text-xs">เร็ว ๆ นี้</span>}
                 </td>
                 <td className="py-2 text-right">{baht(v.price)}</td>
                 {library && (
@@ -165,8 +173,8 @@ function EditionSection({
 
 function Stat({ label, value }: { label: string; value: string }) {
   return (
-    <div className="rounded-lg bg-zinc-50 p-3">
-      <div className="text-xs text-zinc-500">{label}</div>
+    <div className="rounded-lg bg-zinc-800/50 p-3">
+      <div className="text-xs text-zinc-400">{label}</div>
       <div className="font-semibold">{value}</div>
     </div>
   );
@@ -180,7 +188,7 @@ function OwnedToggle({ volumeId, owned }: { volumeId: number; owned: boolean }) 
       <SubmitButton
         title={owned ? "กดเพื่อเอาออก" : "กดเมื่อซื้อเล่มนี้แล้ว"}
         className={`rounded-md px-2 py-0.5 text-xs font-medium ${
-          owned ? "bg-emerald-100 text-emerald-800 hover:bg-emerald-200" : "border border-zinc-300 text-zinc-500 hover:bg-zinc-50"
+          owned ? "bg-emerald-500/15 text-emerald-300 hover:bg-emerald-500/25" : "border border-zinc-700 text-zinc-400 hover:bg-zinc-800"
         }`}
       >
         {owned ? "✓ มีแล้ว" : "ยังไม่มี"}

@@ -4,6 +4,7 @@
 
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import * as sample from "@/data/sample";
+import { getAniListInfo, mergeAniList } from "./anilist";
 import type { EditionDetail, Series, UpcomingVolume } from "./types";
 
 const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
@@ -57,7 +58,7 @@ function sortVolumes(editions: EditionDetail[]): EditionDetail[] {
 // ---------- ฟังก์ชันที่หน้าเว็บเรียกใช้ ----------
 
 /** ค้นหาฉบับแปลไทยจากชื่อเรื่อง (ไทย อังกฤษ หรือญี่ปุ่น) ถ้าไม่ใส่คำค้นจะได้ทั้งหมด */
-export async function searchEditions(query = ""): Promise<EditionDetail[]> {
+async function searchEditionsRaw(query = ""): Promise<EditionDetail[]> {
   if (!supabase) {
     return sample.editions
       .map((e) => sampleEdition(e.id))
@@ -81,7 +82,7 @@ export async function searchEditions(query = ""): Promise<EditionDetail[]> {
 }
 
 /** ฉบับแปลไทยหลายฉบับจาก id (ใช้ในชั้นหนังสือ) */
-export async function getEditionsByIds(ids: number[]): Promise<EditionDetail[]> {
+async function getEditionsByIdsRaw(ids: number[]): Promise<EditionDetail[]> {
   if (ids.length === 0) return [];
   if (!supabase) {
     return sample.editions.filter((e) => ids.includes(e.id)).map((e) => sampleEdition(e.id));
@@ -105,7 +106,7 @@ export async function getShelfEditions(followed: Set<number>, ownedVolumes: Set<
 }
 
 /** ข้อมูลเรื่องจาก slug พร้อมฉบับแปลไทยทุกฉบับ */
-export async function getSeriesBySlug(
+async function getSeriesBySlugRaw(
   slug: string,
 ): Promise<{ series: Series; editions: EditionDetail[] } | null> {
   if (!supabase) {
@@ -125,7 +126,11 @@ export async function getSeriesBySlug(
 
 /** เล่มที่วางขายตั้งแต่วันที่ from ไปอีก days วัน เรียงตามวันวางขาย */
 export async function getUpcomingVolumes(from: string, days = 60): Promise<UpcomingVolume[]> {
-  const to = addDays(from, days);
+  return getVolumesBetween(from, addDays(from, days));
+}
+
+/** เล่มที่วางขายระหว่างวันที่ from ถึง to (รวมทั้งสองวัน) เรียงตามวันวางขาย ใช้ในหน้าแรกและปฏิทิน */
+async function getVolumesBetweenRaw(from: string, to: string): Promise<UpcomingVolume[]> {
 
   if (!supabase) {
     return sample.volumes
@@ -150,4 +155,37 @@ export async function getUpcomingVolumes(from: string, days = 60): Promise<Upcom
     publisher: edition.publisher,
     format: edition.format,
   })) as UpcomingVolume[];
+}
+
+// ---------- เติมข้อมูลจาก AniList ----------
+// ฟังก์ชันด้านบนดึงข้อมูลจากฐานข้อมูลอย่างเดียว ส่วนด้านล่างนี้เติมปก ชื่อญี่ปุ่น ผู้แต่ง ฯลฯ
+// จาก AniList ก่อนส่งให้หน้าเว็บ (ดึงทีเดียวหลายเรื่อง และ cache ไว้ 1 วัน)
+
+async function withAniList<T extends { series: Series }>(items: T[]): Promise<T[]> {
+  const ids = [...new Set(items.map((i) => i.series.anilist_id).filter((id): id is number => !!id))].sort((a, b) => a - b);
+  const info = await getAniListInfo(ids);
+  return items.map((i) => ({ ...i, series: mergeAniList(i.series, info[i.series.anilist_id ?? -1]) }));
+}
+
+/** ค้นหาฉบับแปลไทยจากชื่อเรื่อง (ไทย อังกฤษ หรือญี่ปุ่น) ถ้าไม่ใส่คำค้นจะได้ทั้งหมด */
+export async function searchEditions(query = ""): Promise<EditionDetail[]> {
+  return withAniList(await searchEditionsRaw(query));
+}
+
+/** ฉบับแปลไทยหลายฉบับจาก id (ใช้ในชั้นหนังสือ) */
+export async function getEditionsByIds(ids: number[]): Promise<EditionDetail[]> {
+  return withAniList(await getEditionsByIdsRaw(ids));
+}
+
+/** ข้อมูลเรื่องจาก slug พร้อมฉบับแปลไทยทุกฉบับ */
+export async function getSeriesBySlug(slug: string): Promise<{ series: Series; editions: EditionDetail[] } | null> {
+  const raw = await getSeriesBySlugRaw(slug);
+  if (!raw) return null;
+  const [{ series }] = await withAniList([{ series: raw.series }]);
+  return { series, editions: raw.editions.map((e) => ({ ...e, series })) };
+}
+
+/** เล่มที่วางขายระหว่างวันที่ from ถึง to (รวมทั้งสองวัน) เรียงตามวันวางขาย ใช้ในหน้าแรกและปฏิทิน */
+export async function getVolumesBetween(from: string, to: string): Promise<UpcomingVolume[]> {
+  return withAniList(await getVolumesBetweenRaw(from, to));
 }

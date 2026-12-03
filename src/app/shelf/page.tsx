@@ -13,7 +13,7 @@ export default function ShelfPage() {
   return (
     <div className="flex flex-col gap-8">
       <h1 className="text-2xl font-bold">ชั้นหนังสือของฉัน</h1>
-      <Suspense fallback={<div className="h-64 animate-pulse rounded-2xl bg-zinc-200" />}>
+      <Suspense fallback={<div className="h-64 animate-pulse rounded-2xl bg-zinc-800" />}>
         <Shelf />
       </Suspense>
     </div>
@@ -34,9 +34,9 @@ async function Shelf() {
 
   if (rows.length === 0) {
     return (
-      <div className="rounded-2xl border border-dashed border-zinc-300 p-10 text-center">
+      <div className="rounded-2xl border border-dashed border-zinc-700 p-10 text-center">
         <p className="text-lg font-medium">ชั้นหนังสือยังว่างอยู่</p>
-        <p className="mt-1 text-sm text-zinc-500">ไปที่หน้าเรื่องที่ชอบ แล้วกด &quot;+ ติดตาม&quot; หรือติ๊กเล่มที่มีแล้ว</p>
+        <p className="mt-1 text-sm text-zinc-400">ไปที่หน้าเรื่องที่ชอบ แล้วกด &quot;+ ติดตาม&quot; หรือติ๊กเล่มที่มีแล้ว</p>
         <Link href="/search" className="mt-4 inline-block rounded-lg bg-rose-600 px-4 py-2 text-sm font-medium text-white hover:bg-rose-700">
           ดูทุกเรื่อง
         </Link>
@@ -69,7 +69,7 @@ async function Shelf() {
             <li key={edition.id}>
               <Link
                 href={`/series/${edition.series.slug}`}
-                className="flex gap-4 rounded-xl border border-zinc-200 bg-white p-4 transition hover:shadow-md"
+                className="flex gap-4 rounded-xl border border-zinc-800 bg-zinc-900 p-4 transition hover:shadow-md"
               >
                 <Cover series={edition.series} size="sm" />
                 <div className="flex min-w-0 flex-1 flex-col gap-1.5">
@@ -77,25 +77,25 @@ async function Shelf() {
                     <span className="font-semibold">{edition.series.title_th}</span>
                     <FormatBadge format={edition.format} />
                     <StalledBadge edition={edition} today={today} />
-                    {!following && <span className="text-xs text-zinc-400">(ไม่ได้ติดตาม)</span>}
+                    {!following && <span className="text-xs text-zinc-500">(ไม่ได้ติดตาม)</span>}
                   </div>
-                  <div className="text-xs text-zinc-500">{edition.publisher.name}</div>
+                  <div className="text-xs text-zinc-400">{edition.publisher.name}</div>
                   <div className="flex items-center gap-2">
-                    <div className="h-2 flex-1 rounded-full bg-zinc-100">
+                    <div className="h-2 flex-1 rounded-full bg-zinc-800">
                       <div className="h-2 rounded-full bg-emerald-500" style={{ width: `${percent}%` }} />
                     </div>
-                    <span className="w-24 text-right text-xs text-zinc-600">
+                    <span className="w-24 text-right text-xs text-zinc-400">
                       มี {status.owned}/{status.released} เล่ม
                     </span>
                   </div>
                   <div className="flex flex-wrap gap-x-4 text-sm">
                     {status.missing.length > 0 ? (
-                      <span className="text-amber-700">ขาดเล่ม {compressRanges(status.missing)}</span>
+                      <span className="text-amber-400">ขาดเล่ม {compressRanges(status.missing)}</span>
                     ) : (
-                      status.released > 0 && <span className="text-emerald-700">มีครบทุกเล่มที่ออกแล้ว</span>
+                      status.released > 0 && <span className="text-emerald-400">มีครบทุกเล่มที่ออกแล้ว</span>
                     )}
                     {status.next && (
-                      <span className="text-rose-600">
+                      <span className="text-rose-400">
                         เล่ม {status.next.number}: {thaiDate(status.next.release_date)}
                       </span>
                     )}
@@ -113,9 +113,9 @@ async function Shelf() {
 
 function Total({ label, value, highlight = false }: { label: string; value: string; highlight?: boolean }) {
   return (
-    <div className="rounded-xl border border-zinc-200 bg-white p-4">
-      <div className="text-xs text-zinc-500">{label}</div>
-      <div className={`text-xl font-bold ${highlight ? "text-amber-700" : ""}`}>{value}</div>
+    <div className="rounded-xl border border-zinc-800 bg-zinc-900 p-4">
+      <div className="text-xs text-zinc-400">{label}</div>
+      <div className={`text-xl font-bold ${highlight ? "text-amber-400" : ""}`}>{value}</div>
     </div>
   );
 }

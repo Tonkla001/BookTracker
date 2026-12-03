@@ -19,7 +19,7 @@ function insert(table: string, rows: object[], cols: string[]): string {
 const sql = [
   "-- สร้างอัตโนมัติจาก src/data/sample.ts ห้ามแก้ไฟล์นี้โดยตรง",
   insert("publishers", publishers, ["id", "name", "website"]),
-  insert("series", series, ["id", "slug", "title_th", "title_en", "title_jp", "author", "cover_url", "jp_volumes"]),
+  insert("series", series, ["id", "slug", "anilist_id", "title_th", "title_en", "title_jp", "author", "cover_url", "jp_volumes"]),
   insert("thai_editions", editions, ["id", "series_id", "publisher_id", "format", "status"]),
   insert("volumes", volumes, ["id", "edition_id", "number", "release_date", "price"]),
   // ให้ id ที่สร้างใหม่ต่อจากข้อมูลตัวอย่าง
@@ -35,4 +35,14 @@ writeFileSync(
   new URL("../supabase/setup.sql", import.meta.url),
   `-- สร้างอัตโนมัติจาก schema.sql + seed.sql (npm run seed:generate) ห้ามแก้ไฟล์นี้โดยตรง\n\n${schema}\n${sql}\n`,
 );
-console.log("เขียน supabase/seed.sql และ supabase/setup.sql แล้ว");
+// reseed.sql = ลบข้อมูลเดิมทั้งหมด (รวมข้อมูลติดตามของผู้ใช้) แล้วใส่ข้อมูลตัวอย่างใหม่ ใช้กับฐานข้อมูลที่สร้างตารางไว้แล้ว
+writeFileSync(
+  new URL("../supabase/reseed.sql", import.meta.url),
+  `-- สร้างอัตโนมัติ (npm run seed:generate) ห้ามแก้ไฟล์นี้โดยตรง
+-- ⚠️ ลบข้อมูลหนังสือ ข้อมูลติดตาม และเล่มที่ผู้ใช้มี ทั้งหมด แล้วใส่ข้อมูลตัวอย่างใหม่ (บัญชีผู้ใช้ไม่ถูกลบ)
+truncate follows, owned_volumes, submissions, volumes, thai_editions, series, publishers restart identity cascade;
+
+${sql}
+`,
+);
+console.log("เขียน supabase/seed.sql, setup.sql และ reseed.sql แล้ว");

@@ -16,6 +16,10 @@ export interface Series {
   author?: string | null;
   cover_url?: string | null;
   jp_volumes?: number | null;
+  anilist_id?: number | null;
+  /** เติมจาก AniList ตอนแสดงผล ไม่ได้เก็บในฐานข้อมูล */
+  cover_color?: string | null;
+  anilist_url?: string | null;
 }
 
 export interface Volume {

@@ -1,6 +1,8 @@
-// ข้อมูลตัวอย่างสำหรับพัฒนา (เรื่อง สำนักพิมพ์ วันที่ และราคาทั้งหมดเป็นข้อมูลสมมติ)
-// เว็บจะใช้ข้อมูลชุดนี้เมื่อยังไม่ได้ตั้งค่า Supabase ใน .env.local
-// ไฟล์ supabase/seed.sql สร้างจากไฟล์นี้: npm run seed:generate
+// ข้อมูลตัวอย่างสำหรับพัฒนา
+// - ชื่อเรื่องเป็นเรื่องจริง และผูกกับ AniList (anilist_id) เพื่อดึงปก ชื่อญี่ปุ่น ผู้แต่ง
+// - สำนักพิมพ์ไทย เลขเล่ม วันวางขาย และราคา เป็นข้อมูลสมมติทั้งหมด ไม่ใช่ข้อมูลฉบับไทยจริง
+// เว็บใช้ข้อมูลชุดนี้เมื่อยังไม่ได้ตั้งค่า Supabase
+// ไฟล์ supabase/seed.sql, setup.sql และ reseed.sql สร้างจากไฟล์นี้: npm run seed:generate
 
 import type { Edition, Publisher, Series, Volume } from "../lib/types";
 
@@ -10,12 +12,14 @@ export const publishers: Publisher[] = [
   { id: 3, name: "สำนักพิมพ์ฟ้าใส (ตัวอย่าง)" },
 ];
 
+// title_en, title_jp, author, cover_url, jp_volumes เว้นว่างได้ เว็บจะเติมจาก AniList ให้
 export const series: Series[] = [
-  { id: 1, slug: "sword-of-dawn", title_th: "ดาบแห่งรุ่งอรุณ", title_en: "Sword of Dawn", title_jp: "夜明けの剣", author: "ตัวอย่าง A", jp_volumes: 18 },
-  { id: 2, slug: "cafe-at-world-end", title_th: "คาเฟ่สุดขอบโลก", title_en: "The Café at World's End", title_jp: "世界の果てのカフェ", author: "ตัวอย่าง B", jp_volumes: 9 },
-  { id: 3, slug: "reborn-as-librarian", title_th: "เกิดใหม่เป็นบรรณารักษ์ต่างโลก", title_en: "Reborn as an Otherworld Librarian", title_jp: "異世界司書に転生した件", author: "ตัวอย่าง C", jp_volumes: 14 },
-  { id: 4, slug: "star-chef-academy", title_th: "โรงเรียนเชฟดวงดาว", title_en: "Star Chef Academy", title_jp: "星のシェフ学園", author: "ตัวอย่าง D", jp_volumes: 6 },
-  { id: 5, slug: "ghost-in-the-lantern", title_th: "วิญญาณในโคมไฟ", title_en: "Ghost in the Lantern", title_jp: "灯籠の幽霊", author: "ตัวอย่าง E", jp_volumes: 12 },
+  { id: 1, slug: "one-piece", anilist_id: 30013, title_th: "วันพีซ", title_en: "One Piece" },
+  { id: 2, slug: "spy-x-family", anilist_id: 108556, title_th: "สปาย x แฟมิลี", title_en: "Spy x Family" },
+  { id: 3, slug: "apothecary-diaries", anilist_id: 99026, title_th: "สืบคดีปริศนา หมอยาตำรับโคมแดง", title_en: "The Apothecary Diaries" },
+  { id: 4, slug: "kimetsu-no-yaiba", anilist_id: 87216, title_th: "ดาบพิฆาตอสูร", title_en: "Demon Slayer" },
+  { id: 5, slug: "re-zero", anilist_id: 85737, title_th: "รีเซทชีวิต ฝ่าวิกฤตต่างโลก", title_en: "Re:Zero" },
+  { id: 6, slug: "frieren", anilist_id: 118586, title_th: "คำอธิษฐานในวันที่จากลา Frieren", title_en: "Frieren" },
 ];
 
 export const editions: Edition[] = [
@@ -25,30 +29,38 @@ export const editions: Edition[] = [
   { id: 4, series_id: 3, publisher_id: 1, format: "manga", status: "ongoing" },
   { id: 5, series_id: 4, publisher_id: 2, format: "manga", status: "completed" },
   { id: 6, series_id: 5, publisher_id: 3, format: "ln", status: "ongoing" },
+  { id: 7, series_id: 6, publisher_id: 1, format: "manga", status: "ongoing" },
 ];
 
-// สร้างรายการเล่มจากวันที่ที่กำหนด (null = ยังไม่ประกาศวัน)
+// สร้างรายการเล่มจากวันที่ที่กำหนด (null = ยังไม่ประกาศวัน) เลขเล่มเริ่มจาก first
 let nextVolumeId = 1;
-function vols(editionId: number, price: number, dates: (string | null)[]): Volume[] {
+function vols(editionId: number, price: number, dates: (string | null)[], first = 1): Volume[] {
   return dates.map((release_date, i) => ({
     id: nextVolumeId++,
     edition_id: editionId,
-    number: i + 1,
+    number: first + i,
     release_date,
     price,
   }));
 }
 
+/** วันที่ทุก ๆ stepMonths เดือน เริ่มจาก start จำนวน count ครั้ง */
+function every(start: string, stepMonths: number, count: number): string[] {
+  const [y, m, d] = start.split("-").map(Number);
+  return Array.from({ length: count }, (_, i) => new Date(Date.UTC(y, m - 1 + i * stepMonths, d)).toISOString().slice(0, 10));
+}
+
 export const volumes: Volume[] = [
-  // ออกสม่ำเสมอ ประมาณทุก 3 เดือน และมีเล่มใหม่ในเดือนธันวาคม
-  ...vols(1, 85, ["2024-09-15", "2024-12-10", "2025-03-12", "2025-06-15", "2025-09-10", "2025-12-12", "2026-03-14", "2026-06-12", "2026-09-15", "2026-12-12"]),
+  // ออกสม่ำเสมอทุก 3 เดือน และมีเล่มใหม่ในเดือนธันวาคม (ตัวอย่างเรื่องยาว เลขเล่มเริ่มที่ 101)
+  ...vols(1, 85, ["2024-09-15", "2024-12-10", "2025-03-12", "2025-06-15", "2025-09-10", "2025-12-12", "2026-03-14", "2026-06-12", "2026-09-15", "2026-12-12"], 101),
   // ออกทุก 4 เดือน และเล่มถัดไปยังไม่ประกาศวัน
-  ...vols(2, 95, ["2025-04-01", "2025-08-01", "2025-12-05", "2026-04-03", "2026-08-07", null]),
+  ...vols(2, 95, ["2025-04-01", "2025-08-01", "2025-12-05", "2026-04-03", "2026-08-07", null], 9),
   // ไลท์โนเวลที่เงียบไปนาน (ตัวอย่างเรื่องที่อาจโดนดอง)
   ...vols(3, 289, ["2024-01-20", "2024-05-18", "2024-09-21", "2025-01-25"]),
   // มังงะของเรื่องเดียวกัน คนละสำนักพิมพ์
   ...vols(4, 90, ["2026-02-20", "2026-06-19", "2026-10-16", "2027-02-19"]),
-  // จบแล้ว
-  ...vols(5, 85, ["2024-02-10", "2024-05-10", "2024-08-09", "2024-11-08", "2025-02-07", "2025-05-09"]),
-  ...vols(6, 299, ["2025-10-25", "2026-03-28", "2026-08-22", "2026-12-26"]),
+  // จบแล้ว ครบ 23 เล่มเท่าต้นฉบับ
+  ...vols(5, 85, every("2021-01-15", 2, 23)),
+  ...vols(6, 299, ["2025-10-25", "2026-03-28", "2026-08-22", "2026-12-26"], 20),
+  ...vols(7, 90, ["2025-07-18", "2025-10-17", "2026-01-16", "2026-04-17", "2026-07-17", "2026-10-16", "2027-01-15"], 8),
 ];

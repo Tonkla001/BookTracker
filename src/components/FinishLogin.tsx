@@ -43,16 +43,16 @@ export function FinishLogin() {
   if (error) {
     return (
       <div className="flex flex-col gap-3">
-        <p className="rounded-lg bg-red-50 p-3 text-sm text-red-700">
+        <p className="rounded-lg bg-red-500/10 p-3 text-sm text-red-300">
           เข้าสู่ระบบไม่สำเร็จ: {error}
           <br />
           ลิงก์อาจหมดอายุหรือถูกใช้ไปแล้ว ลองขอลิงก์ใหม่อีกครั้ง
         </p>
-        <Link href="/login" className="text-sm text-rose-600 hover:underline">
+        <Link href="/login" className="text-sm text-rose-400 hover:underline">
           ← กลับไปหน้าเข้าสู่ระบบ
         </Link>
       </div>
     );
   }
-  return <p className="text-zinc-500">กำลังเข้าสู่ระบบ...</p>;
+  return <p className="text-zinc-400">กำลังเข้าสู่ระบบ...</p>;
 }
