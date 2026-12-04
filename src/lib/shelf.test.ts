@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { compressRanges, shelfStatus } from "./shelf.ts";
+import { collectionSummary, compressRanges, shelfStatus } from "./shelf.ts";
 
 const vol = (id: number, number: number, release_date: string | null, price = 100) => ({
   id,
@@ -38,4 +38,29 @@ test("เล่มที่วางขายวันนี้นับว่�
   assert.equal(s.released, 1);
   assert.deepEqual(s.missing, [1]);
   assert.equal(s.next, null);
+});
+
+test("collectionSummary นับเล่ม มูลค่า เรื่องที่ครบ และเรียงเรื่องที่มีมากสุด", () => {
+  const ed = (id: number, title: string, volumes: ReturnType<typeof vol>[]) => ({
+    id,
+    series_id: id,
+    publisher_id: 1,
+    format: "manga" as const,
+    status: "ongoing" as const,
+    series: { id, slug: `s${id}`, title_th: title },
+    publisher: { id: 1, name: "P" },
+    volumes,
+  });
+  const a = ed(1, "A", [vol(1, 1, "2026-01-01"), vol(2, 2, "2026-02-01")]);
+  const b = ed(2, "B", [vol(3, 1, "2026-01-01"), vol(4, 2, "2026-02-01"), vol(5, 3, "2026-03-01", 150)]);
+  const c = ed(3, "C", [vol(6, 1, "2026-01-01")]); // ไม่มีสักเล่ม
+  const s = collectionSummary([a, b, c], new Set([1, 2, 3, 5]), "2026-12-04");
+  assert.equal(s.ownedVolumes, 4);
+  assert.equal(s.value, 450);
+  assert.equal(s.series, 2);
+  assert.equal(s.complete, 1);
+  assert.deepEqual(
+    s.top.map((t) => [t.title, t.owned]),
+    [["A", 2], ["B", 2]],
+  );
 });

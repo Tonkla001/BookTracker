@@ -2,6 +2,8 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Noto_Sans_Thai } from "next/font/google";
 import { Suspense } from "react";
+import { BottomNav, TopNavLinks } from "@/components/nav";
+import { Toaster } from "@/components/toast";
 import { UserMenu } from "@/components/UserMenu";
 import { usingSampleData } from "@/lib/data";
 import "./globals.css";
@@ -35,7 +37,7 @@ export const metadata: Metadata = {
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html lang="th" className={`${notoThai.variable} h-full antialiased`} style={{ colorScheme: "dark" }}>
-      <body className="flex min-h-full flex-col bg-black text-slate-100">
+      <body className="flex min-h-full flex-col overflow-x-clip bg-black text-slate-100">
         {usingSampleData && (
           <div className="bg-amber-500/15 px-4 py-1.5 text-center text-xs text-amber-300">
             กำลังใช้ข้อมูลตัวอย่าง (เรื่องและวันที่ทั้งหมดเป็นข้อมูลสมมติ) ตั้งค่า Supabase ใน .env.local เพื่อใช้ข้อมูลจริง
@@ -46,18 +48,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
             <Link href="/" className="text-xl font-bold tracking-tight" aria-label="NextVol หน้าแรก">
               Next<span className="text-blue-500">Vol</span>
             </Link>
-            <Link href="/search" className="text-sm text-slate-400 hover:text-slate-100">
-              ทุกเรื่อง
-            </Link>
-            <Link href="/calendar" className="text-sm text-slate-400 hover:text-slate-100">
-              ปฏิทิน
-            </Link>
-            <Link href="/shelf" className="text-sm text-slate-400 hover:text-slate-100">
-              ชั้นหนังสือ
-            </Link>
-            <Link href="/buylist" className="text-sm text-slate-400 hover:text-slate-100">
-              ต้องซื้อ
-            </Link>
+            <TopNavLinks />
             <div className="ml-auto">
               <Suspense fallback={<div className="h-8 w-24" />}>
                 <UserMenu />
@@ -77,6 +68,10 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
             NextVol ไม่ใช่เว็บไซต์ทางการของสำนักพิมพ์ใด ๆ วันวางขายและราคาอาจเปลี่ยนแปลงได้ โปรดตรวจสอบกับประกาศต้นทาง
           </p>
         </footer>
+        {/* เว้นที่ให้แถบเมนูล่างบนมือถือ */}
+        <div className="h-16 md:hidden" />
+        <BottomNav />
+        <Toaster />
       </body>
     </html>
   );

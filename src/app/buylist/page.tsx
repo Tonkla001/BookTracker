@@ -3,10 +3,11 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { connection } from "next/server";
 import { redirect } from "next/navigation";
+import { BudgetChart } from "@/components/budget-chart";
 import { BuyAllButton, BuyButton, BuylistProvider, OwnedLookup, type LookupSeries } from "@/components/buylist";
 import { Cover, FormatBadge } from "@/components/ui";
 import { getCurrentUser } from "@/lib/auth";
-import { buildBuylist, volumeState, type BuyGroup } from "@/lib/buylist";
+import { buildBuylist, monthlyBudget, volumeState, type BuyGroup } from "@/lib/buylist";
 import { getShelfEditions, todayInBangkok } from "@/lib/data";
 import { baht, formatLabel, thaiDate } from "@/lib/format";
 import { getLibrary } from "@/lib/library";
@@ -24,7 +25,7 @@ export default function BuylistPage(props: PageProps<"/buylist">) {
           รายการจากเรื่องที่ติดตาม เปิดหน้านี้ตอนอยู่ในร้าน ซื้อเล่มไหนแล้วกด &quot;ซื้อแล้ว&quot; จะย้ายเข้าชั้นหนังสือทันที
         </p>
       </div>
-      <Suspense fallback={<div className="h-96 animate-pulse rounded-2xl bg-slate-800" />}>
+      <Suspense fallback={<div className="h-96 skeleton rounded-2xl" />}>
         <Buylist searchParams={props.searchParams} />
       </Suspense>
     </div>
@@ -77,6 +78,7 @@ async function Buylist({ searchParams }: { searchParams: PageProps<"/buylist">["
         </div>
       ) : (
         <>
+          <BudgetChart months={monthlyBudget(editions, library.followed, library.owned, today)} />
           <Section title="ขาดอยู่" empty="มีครบทุกเล่มที่ออกแล้ว 🎉" groups={list.missing} />
           <div className="flex flex-col gap-3">
             <div className="flex flex-wrap items-center gap-3">

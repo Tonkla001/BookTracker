@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { buildBuylist, volumeState } from "./buylist.ts";
+import { buildBuylist, monthlyBudget, volumeState } from "./buylist.ts";
 import type { EditionDetail, Volume } from "./types.ts";
 
 const today = "2026-12-04";
@@ -71,4 +71,25 @@ test("volumeState", () => {
     a.volumes.map((v) => volumeState(v, owned, today)),
     ["owned", "missing", "upcoming", "upcoming", "unannounced"],
   );
+});
+
+test("monthlyBudget รวมยอดตามเดือน ข้ามเรื่องที่ไม่ได้ติดตามและเล่มที่จองแล้ว", () => {
+  const a = edition(1, "A", [
+    { release_date: "2026-11-01" }, // ออกแล้ว ไม่นับ
+    { release_date: "2026-12-20", price: 120 },
+    { release_date: "2027-01-10", price: null },
+    { release_date: "2027-01-05", price: 90 },
+    { release_date: "2027-09-01" }, // เกิน 6 เดือน
+  ]);
+  const b = edition(2, "B", [{ release_date: "2026-12-10" }]); // ไม่ได้ติดตาม
+  const owned = new Set([a.volumes[3].id]); // จองเล่ม 4 แล้ว
+  const months = monthlyBudget([a, b], new Set([1]), owned, today);
+
+  assert.deepEqual(
+    months.map((m) => m.month),
+    ["2026-12", "2027-01", "2027-02", "2027-03", "2027-04", "2027-05"],
+  );
+  assert.deepEqual(months[0], { month: "2026-12", total: 120, count: 1, unknownPrice: 0, items: ["A #2"] });
+  assert.deepEqual(months[1], { month: "2027-01", total: 0, count: 1, unknownPrice: 1, items: ["A #3"] });
+  assert.equal(months[2].count, 0);
 });

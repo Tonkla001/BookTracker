@@ -2,9 +2,11 @@ import { Suspense } from "react";
 import { connection } from "next/server";
 import { notFound } from "next/navigation";
 import Link from "next/link";
-import { markAllReleasedOwned, toggleFollow, toggleOwned } from "@/app/actions";
+import { markAllReleasedOwned, toggleFollow } from "@/app/actions";
 import { SubmitButton } from "@/components/buttons";
-import { Cover, FormatBadge, StalledBadge } from "@/components/ui";
+import { CompletionWatcher, OwnedToggle } from "@/components/fx";
+import { ActionForm } from "@/components/toast";
+import { accentColor, Cover, FormatBadge, StalledBadge, VolumeSpines } from "@/components/ui";
 import { getCurrentUser } from "@/lib/auth";
 import { getLibrary, type Library } from "@/lib/library";
 import { getSeriesBySlug, todayInBangkok } from "@/lib/data";
@@ -14,7 +16,7 @@ import type { EditionDetail } from "@/lib/types";
 
 export default function SeriesPage(props: PageProps<"/series/[slug]">) {
   return (
-    <Suspense fallback={<div className="h-96 animate-pulse rounded-2xl bg-slate-800" />}>
+    <Suspense fallback={<div className="h-96 skeleton rounded-2xl" />}>
       <SeriesDetail params={props.params} />
     </Suspense>
   );
@@ -29,27 +31,56 @@ async function SeriesDetail({ params }: { params: PageProps<"/series/[slug]">["p
   const today = todayInBangkok();
   const user = await getCurrentUser();
   const library = user ? await getLibrary(user) : null;
+  const accent = accentColor(series);
 
   return (
     <div className="flex flex-col gap-8">
-      <section className="flex flex-col gap-6 sm:flex-row">
-        <Cover series={series} size="lg" />
-        <div className="flex flex-col gap-1">
-          <h1 className="text-3xl font-bold">{series.title_th}</h1>
-          {series.title_en && <p className="text-slate-400">{series.title_en}</p>}
-          {series.title_jp && <p className="text-slate-500">{series.title_jp}</p>}
-          {series.author && <p className="mt-2 text-sm">ผู้แต่ง: {series.author}</p>}
-          {series.jp_volumes && <p className="text-sm">ต้นฉบับญี่ปุ่น: {series.jp_volumes} เล่ม</p>}
-          {series.anilist_url && (
-            <a href={series.anilist_url} target="_blank" rel="noopener noreferrer" className="mt-2 text-sm text-sky-400 hover:underline">
-              ดูข้อมูลต้นฉบับบน AniList ↗
-            </a>
+      {/* ฉากหลังเต็มความกว้างจอ: ภาพปกขยายเบลอ + แสงสีปก แล้วไล่เข้มลงไปกลืนกับพื้นหลัง */}
+      <section className="relative isolate -mt-8 pb-6 pt-10 sm:pt-14">
+        <div aria-hidden="true" className="absolute inset-y-0 left-1/2 -z-10 w-screen -translate-x-1/2 overflow-hidden">
+          {series.cover_url && (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img src={series.cover_url} alt="" className="absolute inset-0 h-full w-full scale-125 object-cover opacity-40 blur-3xl saturate-150" />
           )}
+          <div
+            className="absolute inset-0"
+            style={{
+              background: `radial-gradient(ellipse at 30% 0%, color-mix(in srgb, ${accent} 35%, transparent), transparent 60%), linear-gradient(to bottom, rgb(0 0 0 / 0.2), rgb(0 0 0 / 0.65) 60%, #000)`,
+            }}
+          />
+        </div>
+        <div className="flex flex-col gap-6 sm:flex-row sm:items-end">
+          <div
+            className="w-40 shrink-0 rounded-lg transition-transform duration-500 [transform:perspective(900px)_rotateY(0deg)] hover:[transform:perspective(900px)_rotateY(-12deg)_rotateX(4deg)]"
+            style={{ boxShadow: `0 24px 60px -18px ${accent}` }}
+          >
+            <Cover series={series} size="lg" />
+          </div>
+          <div className="flex flex-col gap-1">
+            <h1 className="text-3xl font-black tracking-tight drop-shadow sm:text-4xl">{series.title_th}</h1>
+            {series.title_en && <p className="text-slate-300">{series.title_en}</p>}
+            {series.title_jp && <p className="text-slate-400">{series.title_jp}</p>}
+            <div className="mt-3 flex flex-wrap gap-2 text-xs">
+              {series.author && <Chip>ผู้แต่ง {series.author}</Chip>}
+              {series.jp_volumes && <Chip>ต้นฉบับญี่ปุ่น {series.jp_volumes} เล่ม</Chip>}
+              <Chip>{editions.length > 1 ? `ฉบับไทย ${editions.length} ฉบับ` : editions[0]?.publisher.name}</Chip>
+              {series.anilist_url && (
+                <a
+                  href={series.anilist_url}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="rounded-full bg-sky-500/15 px-3 py-1 text-sky-300 ring-1 ring-sky-400/30 transition hover:bg-sky-500/25"
+                >
+                  AniList ↗
+                </a>
+              )}
+            </div>
+          </div>
         </div>
       </section>
 
       {editions.map((e) => (
-        <EditionSection key={e.id} edition={e} today={today} jpVolumes={series.jp_volumes ?? null} library={library} />
+        <EditionSection key={e.id} edition={e} today={today} jpVolumes={series.jp_volumes ?? null} library={library} accent={accent} />
       ))}
     </div>
   );
@@ -60,8 +91,10 @@ function EditionSection({
   today,
   jpVolumes,
   library,
+  accent,
 }: {
   edition: EditionDetail;
+  accent: string;
   today: string;
   jpVolumes: number | null;
   /** null = ยังไม่ได้ล็อกอิน */
@@ -75,9 +108,19 @@ function EditionSection({
   const latest = releasedVolumes.at(-1)?.number ?? 0;
   const stalled = checkStalled(edition.volumes, edition.status, new Date(`${today}T00:00:00Z`));
   const progress = jpVolumes ? Math.min(100, Math.round((latest / jpVolumes) * 100)) : null;
+  const ownedReleased = library ? releasedVolumes.filter((v) => library.owned.has(v.id)).length : 0;
+  const ownedPercent = released ? Math.round((ownedReleased / released) * 100) : 0;
 
   return (
-    <section className="rounded-2xl border border-slate-800 bg-slate-900 p-5">
+    <section className="reveal relative overflow-hidden rounded-2xl border border-slate-800 bg-slate-900/80 p-5 backdrop-blur">
+      {/* เส้นสีปกบาง ๆ ด้านบนการ์ด */}
+      <div className="absolute inset-x-0 top-0 h-0.5" style={{ background: `linear-gradient(90deg, ${accent}, transparent 70%)` }} />
+      {library && <CompletionWatcher
+          editionId={edition.id}
+          complete={released > 0 && ownedReleased === released}
+          color={accent}
+          title={edition.series.title_th}
+        />}
       <div className="mb-4 flex flex-wrap items-center gap-2">
         <FormatBadge format={edition.format} />
         <h2 className="text-lg font-bold">{edition.publisher.name}</h2>
@@ -93,15 +136,19 @@ function EditionSection({
           </Link>
           {library ? (
             <>
-              {ownedCount < released && (
-                <form action={markAllReleasedOwned}>
+              {ownedReleased < released && (
+                <ActionForm action={markAllReleasedOwned} message={`ย้าย ${released - ownedReleased} เล่มเข้าชั้นหนังสือแล้ว`}>
                   <input type="hidden" name="editionId" value={edition.id} />
                   <SubmitButton className="rounded-lg border border-slate-700 px-3 py-1.5 text-sm hover:bg-slate-800">
                     มีครบทุกเล่มที่ออกแล้ว
                   </SubmitButton>
-                </form>
+                </ActionForm>
               )}
-              <form action={toggleFollow}>
+              <ActionForm
+                action={toggleFollow}
+                message={following ? "เลิกติดตามแล้ว" : "ติดตามแล้ว ดูได้ที่หน้าชั้นหนังสือ"}
+                tone={following ? "info" : "success"}
+              >
                 <input type="hidden" name="editionId" value={edition.id} />
                 <input type="hidden" name="on" value={following ? "0" : "1"} />
                 <SubmitButton
@@ -111,7 +158,7 @@ function EditionSection({
                 >
                   {following ? "✓ กำลังติดตาม" : "+ ติดตาม"}
                 </SubmitButton>
-              </form>
+              </ActionForm>
             </>
           ) : (
             <Link href="/login" className="rounded-lg bg-blue-600 px-3 py-1.5 text-sm font-medium text-white hover:bg-blue-700">
@@ -130,19 +177,27 @@ function EditionSection({
         />
       </div>
 
-      {progress !== null && (
-        <div className="mb-5">
-          <div className="mb-1 flex justify-between text-xs text-slate-400">
-            <span>ตามต้นฉบับญี่ปุ่น</span>
-            <span>
-              {latest}/{jpVolumes} เล่ม ({progress}%)
-            </span>
+      <div className="mb-5 flex flex-col gap-3">
+        {progress !== null && (
+          <Bar label="ไทยตามต้นฉบับญี่ปุ่น" detail={`${latest}/${jpVolumes} เล่ม (${progress}%)`} percent={progress} color={accent} />
+        )}
+        {library && released > 0 && (
+          <Bar
+            label="ของฉัน"
+            detail={ownedReleased === released ? "ครบทุกเล่มที่ออกแล้ว 🎉" : `${ownedReleased}/${released} เล่ม (${ownedPercent}%)`}
+            percent={ownedPercent}
+            color="#34d399"
+          />
+        )}
+        {edition.volumes.length > 0 && (
+          <div className="flex flex-col gap-1.5">
+            <VolumeSpines volumes={edition.volumes} today={today} owned={library?.owned ?? null} accent={accent} />
+            <p className="text-[11px] text-slate-500">
+              {library ? "แท่งเขียว = มีแล้ว · เทา = ยังไม่มี · เส้นประ = ยังไม่ออก" : "หนึ่งแท่งต่อหนึ่งเล่ม · เส้นประ = ยังไม่ออก"}
+            </p>
           </div>
-          <div className="h-2 rounded-full bg-slate-800">
-            <div className="h-2 rounded-full bg-blue-500" style={{ width: `${progress}%` }} />
-          </div>
-        </div>
-      )}
+        )}
+      </div>
 
       <table className="w-full text-sm">
         <thead className="text-left text-slate-400">
@@ -157,7 +212,7 @@ function EditionSection({
           {edition.volumes.map((v) => {
             const upcoming = !v.release_date || v.release_date > today;
             return (
-              <tr key={v.id} className={`border-b border-slate-800/60 ${upcoming ? "text-blue-400" : ""}`}>
+              <tr key={v.id} className={`border-b border-slate-800/60 transition-colors hover:bg-white/[0.03] ${upcoming ? "text-blue-400" : ""}`}>
                 <td className="py-2">เล่ม {v.number}</td>
                 <td className="py-2">
                   {thaiDate(v.release_date)}
@@ -198,19 +253,23 @@ function Stat({ label, value }: { label: string; value: string }) {
   );
 }
 
-function OwnedToggle({ volumeId, owned }: { volumeId: number; owned: boolean }) {
+function Bar({ label, detail, percent, color }: { label: string; detail: string; percent: number; color: string }) {
   return (
-    <form action={toggleOwned}>
-      <input type="hidden" name="volumeId" value={volumeId} />
-      <input type="hidden" name="on" value={owned ? "0" : "1"} />
-      <SubmitButton
-        title={owned ? "กดเพื่อเอาออก" : "กดเมื่อซื้อเล่มนี้แล้ว"}
-        className={`rounded-md px-2 py-0.5 text-xs font-medium ${
-          owned ? "bg-emerald-500/15 text-emerald-300 hover:bg-emerald-500/25" : "border border-slate-700 text-slate-400 hover:bg-slate-800"
-        }`}
-      >
-        {owned ? "✓ มีแล้ว" : "ยังไม่มี"}
-      </SubmitButton>
-    </form>
+    <div>
+      <div className="mb-1 flex justify-between text-xs text-slate-400">
+        <span>{label}</span>
+        <span>{detail}</span>
+      </div>
+      <div className="h-2 overflow-hidden rounded-full bg-slate-800">
+        <div
+          className="h-2 origin-left animate-grow-x rounded-full"
+          style={{ width: `${percent}%`, background: `linear-gradient(90deg, color-mix(in srgb, ${color} 60%, transparent), ${color})` }}
+        />
+      </div>
+    </div>
   );
+}
+
+function Chip({ children }: { children: React.ReactNode }) {
+  return <span className="rounded-full bg-white/5 px-3 py-1 text-slate-200 ring-1 ring-white/10 backdrop-blur">{children}</span>;
 }

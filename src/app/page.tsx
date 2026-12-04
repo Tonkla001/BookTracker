@@ -3,7 +3,7 @@ import { Suspense } from "react";
 import { connection } from "next/server";
 import { GuestButton } from "@/components/GuestButton";
 import { SearchBox } from "@/components/SearchBox";
-import { CardGridSkeleton, Cover, EditionCard, FormatBadge } from "@/components/ui";
+import { CardGridSkeleton, CountdownBadge, Cover, EditionCard, FormatBadge } from "@/components/ui";
 import { getCurrentUser } from "@/lib/auth";
 import { getUpcomingVolumes, searchEditions, todayInBangkok } from "@/lib/data";
 import { baht, thaiDate } from "@/lib/format";
@@ -11,7 +11,10 @@ import { baht, thaiDate } from "@/lib/format";
 export default function Home() {
   return (
     <div className="flex flex-col gap-12">
-      <section className="flex flex-col items-start gap-4 rounded-2xl bg-gradient-to-br from-blue-600 via-blue-800 to-blue-950 p-8 text-white">
+      <section className="relative isolate flex flex-col items-start gap-4 overflow-hidden rounded-2xl bg-gradient-to-br from-blue-600 via-blue-800 to-blue-950 p-8 text-white">
+        <Suspense>
+          <CoverMarquee />
+        </Suspense>
         <h1 className="text-3xl font-bold sm:text-4xl">เล่มต่อไปออกเมื่อไร?</h1>
         <p className="max-w-xl text-blue-100">
           ติดตามมังงะและไลท์โนเวลฉบับแปลไทยในที่เดียว ดูวันวางขาย เช็กเล่มที่ยังขาด และรู้ว่าเรื่องไหนยังไม่มีข่าวเล่มต่อไป
@@ -29,7 +32,7 @@ export default function Home() {
             ดูปฏิทิน →
           </Link>
         </div>
-        <Suspense fallback={<div className="h-48 animate-pulse rounded-xl bg-slate-800" />}>
+        <Suspense fallback={<div className="h-48 skeleton rounded-xl" />}>
           <Upcoming />
         </Suspense>
       </section>
@@ -45,6 +48,43 @@ export default function Home() {
           <AllEditions />
         </Suspense>
       </section>
+    </div>
+  );
+}
+
+/** ปกเรื่องต่าง ๆ เลื่อนช้า ๆ อยู่หลังกล่องค้นหา (ตกแต่งอย่างเดียว โปรแกรมอ่านหน้าจอข้ามไป) */
+async function CoverMarquee() {
+  await connection();
+  const seen = new Set<number>();
+  const covers = (await searchEditions())
+    .map((e) => e.series)
+    .filter((s) => s.cover_url && !seen.has(s.id) && seen.add(s.id));
+  if (covers.length < 3) return null;
+  // ให้แต่ละแถวมีอย่างน้อย 8 ปก จะได้ไม่เห็นช่องว่างตอนเลื่อน
+  const fill = (list: typeof covers) => {
+    let out = list;
+    while (out.length < 8) out = [...out, ...list];
+    return out;
+  };
+  const half = Math.ceil(covers.length / 2);
+  const rows = [fill(covers.slice(0, half)), fill(covers.length > 3 ? covers.slice(half) : covers)];
+
+  return (
+    <div
+      aria-hidden="true"
+      className="pointer-events-none absolute inset-y-0 right-0 -z-10 w-full opacity-25 sm:w-3/5 sm:opacity-45"
+      style={{ maskImage: "linear-gradient(to right, transparent, black 45%)" }}
+    >
+      <div className="flex h-full -rotate-6 scale-125 flex-col justify-center gap-3">
+        {rows.map((row, i) => (
+          <div key={i} className="flex w-max gap-3 animate-marquee" style={{ animationDirection: i ? "reverse" : "normal" }}>
+            {[...row, ...row].map((s, j) => (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img key={j} src={s.cover_url!} alt="" loading="lazy" className="h-36 w-24 rounded-lg object-cover shadow-lg" />
+            ))}
+          </div>
+        ))}
+      </div>
     </div>
   );
 }
@@ -71,10 +111,10 @@ async function Upcoming() {
     <ul className="divide-y divide-slate-800 rounded-xl border border-slate-800 bg-slate-900">
       {volumes.map((v) => (
         <li key={v.id}>
-          <Link href={`/series/${v.series.slug}`} className="flex items-center gap-4 p-3 hover:bg-slate-800">
-            <div className="w-24 shrink-0 text-center">
+          <Link href={`/series/${v.series.slug}`} className="flex items-center gap-4 p-3 transition-colors hover:bg-slate-800">
+            <div className="flex w-24 shrink-0 flex-col items-center gap-1 text-center">
               <div className="text-lg font-bold text-blue-400">{thaiDate(v.release_date, false)}</div>
-              {v.release_date === today && <div className="text-xs font-medium text-blue-400">วันนี้!</div>}
+              <CountdownBadge date={v.release_date} today={today} />
             </div>
             <Cover series={v.series} size="sm" />
             <div className="min-w-0 flex-1">

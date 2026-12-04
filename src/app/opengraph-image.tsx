@@ -1,4 +1,5 @@
 import { ImageResponse } from "next/og";
+import { loadThaiFont } from "@/lib/og-font";
 
 // รูปที่ขึ้นเป็นการ์ดพรีวิวเวลาแชร์ลิงก์ใน LINE, Facebook, LinkedIn, Discord
 export const alt = "NextVol: ติดตามมังงะและไลท์โนเวลฉบับแปลไทย";
@@ -7,22 +8,6 @@ export const contentType = "image/png";
 
 const THAI_LINE = "เล่มต่อไปออกเมื่อไร? ติดตามมังงะและไลท์โนเวลฉบับแปลไทย";
 const EN_LINE = "Release calendar · Bookshelf · Buylist";
-
-// ฟอนต์ตั้งต้นของ next/og ไม่มีตัวอักษรไทย จึงโหลด Noto Sans Thai เฉพาะตัวอักษรที่ใช้จาก Google Fonts
-// ถ้าโหลดไม่ได้ (เช่นไม่มีเน็ตตอน build) ก็ยังได้รูป แค่ไม่มีบรรทัดภาษาไทย
-async function loadThaiFont(text: string): Promise<ArrayBuffer | null> {
-  try {
-    const css = await (
-      await fetch(`https://fonts.googleapis.com/css2?family=Noto+Sans+Thai:wght@700&text=${encodeURIComponent(text)}`)
-    ).text();
-    const url = css.match(/src: url\((.+?)\) format\('(opentype|truetype)'\)/)?.[1];
-    if (!url) return null;
-    const res = await fetch(url);
-    return res.ok ? await res.arrayBuffer() : null;
-  } catch {
-    return null;
-  }
-}
 
 const SPINES = [
   { color: "#1e3a8a", height: 300 },

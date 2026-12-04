@@ -1,8 +1,14 @@
 import Link from "next/link";
 import { checkStalled } from "@/lib/stalled";
-import { formatLabel, thaiDate } from "@/lib/format";
+import { countdownLabel, daysUntil, formatLabel, thaiDate } from "@/lib/format";
 import type { SubmissionStatus } from "@/lib/submissions";
-import type { EditionDetail, Format, Series } from "@/lib/types";
+import type { EditionDetail, Format, Series, Volume } from "@/lib/types";
+
+/** สีหลักของปกจาก AniList ใช้เป็นสีเน้นของเรื่อง (รับเฉพาะรหัสสี hex กันค่าแปลกปลอมเข้าไปใน CSS) */
+export function accentColor(series: Series): string {
+  const c = series.cover_color;
+  return c && /^#[0-9a-f]{6}$/i.test(c) ? c : "#3b82f6";
+}
 
 /** ปกชั่วคราว ใช้แทนรูปปกจริงจนกว่าจะมี cover_url */
 export function Cover({ series, size = "md" }: { series: Series; size?: "sm" | "md" | "lg" }) {
@@ -29,6 +35,21 @@ export function Cover({ series, size = "md" }: { series: Series; size?: "sm" | "
       {size === "sm" ? series.title_th.slice(0, 2) : series.title_th}
     </div>
   );
+}
+
+/** ป้ายนับถอยหลังถึงวันวางขาย: วันนี้ = เรืองแสง, ภายใน 7 วัน = เหลือง, ไกลกว่านั้น = เทา */
+export function CountdownBadge({ date, today }: { date: string | null; today: string }) {
+  if (!date) return null;
+  const days = daysUntil(date, today);
+  const label = countdownLabel(days);
+  if (!label) return null;
+  const look =
+    days === 0
+      ? "bg-blue-500 text-white shadow-[0_0_12px_rgb(59_130_246/0.8)] animate-pulse"
+      : days <= 7
+        ? "bg-amber-400/15 text-amber-300"
+        : "bg-slate-500/15 text-slate-400";
+  return <span className={`whitespace-nowrap rounded-full px-2 py-0.5 text-[11px] font-semibold ${look}`}>{label}</span>;
 }
 
 export function FormatBadge({ format }: { format: Format }) {
@@ -65,9 +86,14 @@ export function EditionCard({ edition, today }: { edition: EditionDetail; today:
   return (
     <Link
       href={`/series/${edition.series.slug}`}
-      className="group flex flex-col gap-2 rounded-xl border border-slate-800 bg-slate-900 p-3 transition hover:-translate-y-0.5 hover:shadow-md"
+      className="card-glow reveal group flex flex-col gap-2 rounded-xl border border-slate-800 bg-slate-900 p-3"
+      style={{ "--glow": accentColor(edition.series) } as React.CSSProperties}
     >
-      <Cover series={edition.series} />
+      <div className="shine rounded-lg">
+        <div className="transition-transform duration-500 group-hover:scale-105">
+          <Cover series={edition.series} />
+        </div>
+      </div>
       <div className="flex flex-wrap gap-1">
         <FormatBadge format={edition.format} />
         <StalledBadge edition={edition} today={today} />
@@ -87,11 +113,59 @@ export function EditionCard({ edition, today }: { edition: EditionDetail; today:
   );
 }
 
+/**
+ * แถบสันหนังสือ หนึ่งแท่งต่อหนึ่งเล่ม: เขียว = มีแล้ว, เทา = ออกแล้วแต่ยังไม่มี, เส้นประ = ยังไม่ออก
+ * owned เป็น null เมื่อยังไม่ได้ล็อกอิน (แสดงแค่ออกแล้ว/ยังไม่ออก)
+ */
+export function VolumeSpines({
+  volumes,
+  today,
+  owned,
+  accent,
+  size = "md",
+}: {
+  volumes: Volume[];
+  today: string;
+  owned: Set<number> | null;
+  accent: string;
+  size?: "sm" | "md";
+}) {
+  const heights = size === "sm" ? ["h-4", "h-5", "h-[18px]"] : ["h-8", "h-9", "h-10"];
+  const width = size === "sm" ? "w-1.5" : "w-3";
+  return (
+    <div className={`flex flex-wrap items-end ${size === "sm" ? "gap-0.5" : "gap-1"}`} aria-hidden="true">
+      {volumes.map((v, i) => {
+        const released = v.release_date !== null && v.release_date <= today;
+        const mine = owned?.has(v.id) ?? false;
+        const label = !released ? "ยังไม่ออก" : owned === null ? "ออกแล้ว" : mine ? "มีแล้ว" : "ยังไม่มี";
+        const look = !released
+          ? "border border-dashed border-blue-400/60"
+          : mine
+            ? "bg-emerald-400"
+            : owned === null
+              ? ""
+              : "bg-slate-700";
+        return (
+          <span
+            key={v.id}
+            title={`เล่ม ${v.number} · ${label}`}
+            className={`${width} ${heights[v.number % 3]} animate-rise rounded-[2px] ${look}`}
+            style={{
+              animationDelay: `${Math.min(i, 60) * 15}ms`,
+              ...(released && owned === null ? { backgroundColor: accent } : {}),
+            }}
+          />
+        );
+      })}
+    </div>
+  );
+}
+
 export function CardGridSkeleton({ count = 5 }: { count?: number }) {
   return (
     <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-5">
       {Array.from({ length: count }, (_, i) => (
-        <div key={i} className="h-80 animate-pulse rounded-xl bg-slate-800" />
+        <div key={i} className="h-80 skeleton rounded-xl" />
       ))}
     </div>
   );

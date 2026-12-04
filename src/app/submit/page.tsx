@@ -22,7 +22,7 @@ export default function SubmitPage(props: PageProps<"/submit">) {
           แอดมินจะตรวจก่อนขึ้นเว็บ
         </p>
       </div>
-      <Suspense fallback={<div className="h-96 animate-pulse rounded-2xl bg-slate-800" />}>
+      <Suspense fallback={<div className="h-96 skeleton rounded-2xl" />}>
         <SubmitBody searchParams={props.searchParams} />
       </Suspense>
     </div>

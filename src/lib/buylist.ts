@@ -90,3 +90,49 @@ export function volumeState(v: Volume, owned: Set<number>, today: string): Volum
   if (!v.release_date) return "unannounced";
   return v.release_date <= today ? "missing" : "upcoming";
 }
+
+export interface MonthBudget {
+  /** YYYY-MM */
+  month: string;
+  /** ราคารวมของเล่มที่รู้ราคา */
+  total: number;
+  count: number;
+  /** จำนวนเล่มที่ยังไม่รู้ราคา */
+  unknownPrice: number;
+  /** "ชื่อเรื่อง #เล่ม" ของเล่มในเดือนนั้น เรียงตามวันวางขาย */
+  items: string[];
+}
+
+/**
+ * งบที่ต้องเตรียมแต่ละเดือน จากเล่มที่ประกาศวันวางขายแล้วแต่ยังไม่ออก ของเรื่องที่ติดตาม (ไม่นับเล่มที่สั่งจองไว้แล้ว)
+ * คืนครบทุกเดือนตั้งแต่เดือนนี้ไป months เดือน แม้เดือนนั้นไม่มีเล่มออก
+ */
+export function monthlyBudget(
+  editions: EditionDetail[],
+  followed: Set<number>,
+  owned: Set<number>,
+  today: string,
+  months = 6,
+): MonthBudget[] {
+  const [y, m] = today.split("-").map(Number);
+  const result: MonthBudget[] = Array.from({ length: months }, (_, i) => {
+    const d = new Date(Date.UTC(y, m - 1 + i, 1));
+    return { month: d.toISOString().slice(0, 7), total: 0, count: 0, unknownPrice: 0, items: [] };
+  });
+  const byMonth = new Map(result.map((r) => [r.month, r]));
+
+  const upcoming = editions
+    .filter((e) => followed.has(e.id))
+    .flatMap((e) => e.volumes.filter((v) => volumeState(v, owned, today) === "upcoming").map((v) => ({ e, v })))
+    .sort((a, b) => a.v.release_date!.localeCompare(b.v.release_date!));
+
+  for (const { e, v } of upcoming) {
+    const bucket = byMonth.get(v.release_date!.slice(0, 7));
+    if (!bucket) continue;
+    bucket.count++;
+    if (v.price == null) bucket.unknownPrice++;
+    else bucket.total += v.price;
+    bucket.items.push(`${e.series.title_th} #${v.number}`);
+  }
+  return result;
+}

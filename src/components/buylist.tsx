@@ -43,7 +43,7 @@ export function BuylistProvider({ children }: { children: React.ReactNode }) {
     <BuyContext value={{ tick }}>
       {children}
       {recent.length > 0 && (
-        <div className="fixed inset-x-0 bottom-0 z-20 border-t border-slate-700 bg-slate-900/95 backdrop-blur">
+        <div className="fixed inset-x-0 bottom-16 z-20 md:bottom-0 border-t border-slate-700 bg-slate-900/95 backdrop-blur">
           <div className="mx-auto flex max-w-6xl flex-wrap items-center gap-2 px-4 py-3 text-sm">
             <span className="text-slate-400">ย้ายเข้าชั้นหนังสือแล้ว:</span>
             {recent.map((t) => (

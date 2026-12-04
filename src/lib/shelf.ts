@@ -1,4 +1,4 @@
-import type { Volume } from "./types";
+import type { EditionDetail, Volume } from "./types";
 
 export interface ShelfStatus {
   released: number;
@@ -35,4 +35,32 @@ export function compressRanges(numbers: number[]): string {
     parts.push(start === sorted[i] ? `${start}` : `${start}–${sorted[i]}`);
   }
   return parts.join(", ");
+}
+
+export interface CollectionSummary {
+  ownedVolumes: number;
+  value: number;
+  /** จำนวนเรื่องที่มีอย่างน้อยหนึ่งเล่ม */
+  series: number;
+  /** จำนวนเรื่องที่เก็บครบทุกเล่มที่ออกแล้ว */
+  complete: number;
+  /** เรื่องที่มีมากที่สุด เรียงจากมากไปน้อย */
+  top: { title: string; cover: string | null; color: string | null; owned: number }[];
+}
+
+/** สรุปคอลเลกชันสำหรับการ์ดแชร์ */
+export function collectionSummary(editions: EditionDetail[], owned: Set<number>, today: string, topCount = 4): CollectionSummary {
+  const rows = editions
+    .map((e) => ({ e, s: shelfStatus(e.volumes, owned, today) }))
+    .filter((r) => r.s.owned > 0);
+  return {
+    ownedVolumes: rows.reduce((n, r) => n + r.s.owned, 0),
+    value: rows.reduce((n, r) => n + r.s.ownedValue, 0),
+    series: rows.length,
+    complete: rows.filter((r) => r.s.released > 0 && r.s.missing.length === 0).length,
+    top: [...rows]
+      .sort((a, b) => b.s.owned - a.s.owned || a.e.series.title_th.localeCompare(b.e.series.title_th, "th"))
+      .slice(0, topCount)
+      .map((r) => ({ title: r.e.series.title_th, cover: r.e.series.cover_url ?? null, color: r.e.series.cover_color ?? null, owned: r.s.owned })),
+  };
 }

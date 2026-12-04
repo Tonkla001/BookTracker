@@ -2,26 +2,31 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { redirect } from "next/navigation";
 import { connection } from "next/server";
-import { Cover, FormatBadge, StalledBadge } from "@/components/ui";
+import { Bookshelf } from "@/components/bookshelf";
+import { CompletionWatcher, CountUp } from "@/components/fx";
+import { ShareCardButton } from "@/components/share-card";
+import { accentColor, Cover, FormatBadge, StalledBadge, VolumeSpines } from "@/components/ui";
 import { getCurrentUser } from "@/lib/auth";
 import { getShelfEditions, todayInBangkok } from "@/lib/data";
-import { baht, thaiDate } from "@/lib/format";
+import { thaiDate } from "@/lib/format";
 import { getLibrary } from "@/lib/library";
 import { compressRanges, shelfStatus } from "@/lib/shelf";
 
-export default function ShelfPage() {
+export default function ShelfPage(props: PageProps<"/shelf">) {
   return (
     <div className="flex flex-col gap-8">
       <h1 className="text-2xl font-bold">ชั้นหนังสือของฉัน</h1>
-      <Suspense fallback={<div className="h-64 animate-pulse rounded-2xl bg-slate-800" />}>
-        <Shelf />
+      <Suspense fallback={<div className="h-64 skeleton rounded-2xl" />}>
+        <Shelf searchParams={props.searchParams} />
       </Suspense>
     </div>
   );
 }
 
-async function Shelf() {
+async function Shelf({ searchParams }: { searchParams: PageProps<"/shelf">["searchParams"] }) {
   await connection();
+  const { view } = await searchParams;
+  const shelfView = view === "shelf";
   const user = await getCurrentUser();
   if (!user) redirect("/login");
   const today = todayInBangkok();
@@ -65,10 +70,10 @@ async function Shelf() {
         </p>
       )}
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-        <Total label="ติดตาม" value={`${library.followed.size} เรื่อง`} />
-        <Total label="มีแล้ว" value={`${totals.owned} เล่ม`} />
-        <Total label="ยังขาด" value={`${totals.missing} เล่ม`} highlight={totals.missing > 0} />
-        <Total label="มูลค่าที่สะสม" value={baht(totals.value)} />
+        <Total label="ติดตาม" icon="📚" value={<CountUp value={library.followed.size} suffix=" เรื่อง" />} />
+        <Total label="มีแล้ว" icon="✅" value={<CountUp value={totals.owned} suffix=" เล่ม" />} />
+        <Total label="ยังขาด" icon="🛒" value={<CountUp value={totals.missing} suffix=" เล่ม" />} highlight={totals.missing > 0} />
+        <Total label="มูลค่าที่สะสม" icon="💰" value={<CountUp value={totals.value} kind="baht" />} />
       </div>
       {totals.missing > 0 && (
         <Link href="/buylist" className="-mt-4 self-start text-sm text-blue-400 hover:underline">
@@ -76,60 +81,125 @@ async function Shelf() {
         </Link>
       )}
 
-      <ul className="flex flex-col gap-3">
-        {rows.map(({ edition, status, following }) => {
-          const percent = status.released ? Math.round((status.owned / status.released) * 100) : 0;
-          return (
-            <li key={edition.id}>
-              <Link
-                href={`/series/${edition.series.slug}`}
-                className="flex gap-4 rounded-xl border border-slate-800 bg-slate-900 p-4 transition hover:shadow-md"
-              >
-                <Cover series={edition.series} size="sm" />
-                <div className="flex min-w-0 flex-1 flex-col gap-1.5">
-                  <div className="flex flex-wrap items-center gap-2">
-                    <span className="font-semibold">{edition.series.title_th}</span>
-                    <FormatBadge format={edition.format} />
-                    <StalledBadge edition={edition} today={today} />
-                    {!following && <span className="text-xs text-slate-500">(ไม่ได้ติดตาม)</span>}
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="flex rounded-lg border border-slate-800 bg-slate-900 p-0.5 text-sm">
+          <ViewTab href="/shelf" active={!shelfView} label="รายการ" />
+          <ViewTab href="/shelf?view=shelf" active={shelfView} label="ชั้นวาง" />
+        </div>
+        {totals.owned > 0 && <ShareCardButton />}
+      </div>
+
+      {shelfView ? (
+        <Bookshelf editions={rows.map((r) => r.edition)} owned={library.owned} today={today} />
+      ) : (
+        <ul className="flex flex-col gap-3">
+          {rows.map(({ edition, status, following }) => {
+            const ownedReleased = status.released - status.missing.length;
+            const percent = status.released ? Math.round((ownedReleased / status.released) * 100) : 0;
+            const complete = status.released > 0 && status.missing.length === 0;
+            const accent = accentColor(edition.series);
+            return (
+              <li key={edition.id} className="reveal">
+                <CompletionWatcher editionId={edition.id} complete={complete} color={accent} title={edition.series.title_th} />
+                <Link
+                  href={`/series/${edition.series.slug}`}
+                  className={`card-glow group flex items-center gap-4 rounded-xl border bg-slate-900 p-4 ${
+                    complete ? "border-amber-400/40 bg-gradient-to-r from-amber-500/[0.07] to-slate-900" : "border-slate-800"
+                  }`}
+                  style={{ "--glow": accent } as React.CSSProperties}
+                >
+                  <div className="shine self-start rounded-lg">
+                    <Cover series={edition.series} size="sm" />
                   </div>
-                  <div className="text-xs text-slate-400">{edition.publisher.name}</div>
-                  <div className="flex items-center gap-2">
-                    <div className="h-2 flex-1 rounded-full bg-slate-800">
-                      <div className="h-2 rounded-full bg-emerald-500" style={{ width: `${percent}%` }} />
+                  <div className="flex min-w-0 flex-1 flex-col gap-1.5">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span className="font-semibold">{edition.series.title_th}</span>
+                      <FormatBadge format={edition.format} />
+                      <StalledBadge edition={edition} today={today} />
+                      {complete && (
+                        <span className="rounded-full bg-amber-400/15 px-2 py-0.5 text-xs font-medium text-amber-300">🏆 เก็บครบ</span>
+                      )}
+                      {!following && <span className="text-xs text-slate-500">(ไม่ได้ติดตาม)</span>}
                     </div>
-                    <span className="w-24 text-right text-xs text-slate-400">
-                      มี {status.owned}/{status.released} เล่ม
-                    </span>
+                    <div className="text-xs text-slate-400">{edition.publisher.name}</div>
+                    <VolumeSpines volumes={edition.volumes} today={today} owned={library.owned} accent={accent} size="sm" />
+                    <div className="flex flex-wrap gap-x-4 text-sm">
+                      {status.missing.length > 0 ? (
+                        <span className="text-amber-400">ขาดเล่ม {compressRanges(status.missing)}</span>
+                      ) : (
+                        status.released > 0 && <span className="text-emerald-400">มีครบทุกเล่มที่ออกแล้ว</span>
+                      )}
+                      {status.next && (
+                        <span className="text-blue-400">
+                          เล่ม {status.next.number}: {thaiDate(status.next.release_date)}
+                        </span>
+                      )}
+                    </div>
                   </div>
-                  <div className="flex flex-wrap gap-x-4 text-sm">
-                    {status.missing.length > 0 ? (
-                      <span className="text-amber-400">ขาดเล่ม {compressRanges(status.missing)}</span>
-                    ) : (
-                      status.released > 0 && <span className="text-emerald-400">มีครบทุกเล่มที่ออกแล้ว</span>
-                    )}
-                    {status.next && (
-                      <span className="text-blue-400">
-                        เล่ม {status.next.number}: {thaiDate(status.next.release_date)}
-                      </span>
-                    )}
-                  </div>
-                </div>
-              </Link>
-            </li>
-          );
-        })}
-      </ul>
+                  <ProgressRing percent={percent} complete={complete} label={`มี ${ownedReleased}/${status.released} เล่ม`} />
+                </Link>
+              </li>
+            );
+          })}
+        </ul>
+      )}
     </>
   );
 }
 
-
-function Total({ label, value, highlight = false }: { label: string; value: string; highlight?: boolean }) {
+function ViewTab({ href, active, label }: { href: string; active: boolean; label: string }) {
   return (
-    <div className="rounded-xl border border-slate-800 bg-slate-900 p-4">
-      <div className="text-xs text-slate-400">{label}</div>
-      <div className={`text-xl font-bold ${highlight ? "text-amber-400" : ""}`}>{value}</div>
+    <Link
+      href={href}
+      scroll={false}
+      aria-current={active ? "page" : undefined}
+      className={`rounded-md px-3 py-1 ${active ? "bg-blue-600 text-white" : "text-slate-400 hover:text-slate-100"}`}
+    >
+      {label}
+    </Link>
+  );
+}
+
+function Total({ label, value, icon, highlight = false }: { label: string; value: React.ReactNode; icon: string; highlight?: boolean }) {
+  return (
+    <div className="reveal rounded-xl border border-slate-800 bg-gradient-to-br from-slate-900 to-slate-900/40 p-4">
+      <div className="flex items-center justify-between text-xs text-slate-400">
+        {label}
+        <span aria-hidden="true" className="text-base">
+          {icon}
+        </span>
+      </div>
+      <div className={`text-xl font-bold tabular-nums ${highlight ? "text-amber-400" : ""}`}>{value}</div>
+    </div>
+  );
+}
+
+/** วงแหวนความคืบหน้า: เขียวระหว่างสะสม เปลี่ยนเป็นทองเมื่อครบ */
+function ProgressRing({ percent, complete, label }: { percent: number; complete: boolean; label: string }) {
+  const r = 22;
+  const circumference = 2 * Math.PI * r;
+  const color = complete ? "#fbbf24" : "#34d399";
+  return (
+    <div className="relative h-14 w-14 shrink-0" role="img" title={label} aria-label={label}>
+      <svg viewBox="0 0 56 56" className="h-14 w-14 -rotate-90">
+        <circle cx="28" cy="28" r={r} fill="none" stroke="#1e293b" strokeWidth="5" />
+        <circle
+          cx="28"
+          cy="28"
+          r={r}
+          fill="none"
+          stroke={color}
+          strokeWidth="5"
+          strokeLinecap="round"
+          strokeDasharray={circumference}
+          strokeDashoffset={circumference * (1 - percent / 100)}
+          className="transition-[stroke-dashoffset] duration-700"
+          style={{ filter: complete ? `drop-shadow(0 0 4px ${color})` : undefined }}
+        />
+      </svg>
+      <span className={`absolute inset-0 flex items-center justify-center text-xs font-bold ${complete ? "text-amber-300" : ""}`}>
+        {complete ? "✓" : `${percent}%`}
+      </span>
     </div>
   );
 }

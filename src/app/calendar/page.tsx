@@ -1,10 +1,10 @@
 import Link from "next/link";
 import { Suspense } from "react";
 import { connection } from "next/server";
-import { Cover, FormatBadge } from "@/components/ui";
+import { CountdownBadge, Cover, FormatBadge } from "@/components/ui";
 import { getCurrentUser } from "@/lib/auth";
 import { monthGrid, monthKey, monthRange, parseMonth, shiftMonth, thaiMonthName, type Month } from "@/lib/calendar";
-import { getVolumesBetween, todayInBangkok } from "@/lib/data";
+import { getUpcomingVolumes, getVolumesBetween, todayInBangkok } from "@/lib/data";
 import { baht } from "@/lib/format";
 import { getLibrary } from "@/lib/library";
 import type { UpcomingVolume } from "@/lib/types";
@@ -13,7 +13,7 @@ const WEEKDAYS = ["อา.", "จ.", "อ.", "พ.", "พฤ.", "ศ.", "ส."];
 
 export default function CalendarPage(props: PageProps<"/calendar">) {
   return (
-    <Suspense fallback={<div className="h-[32rem] animate-pulse rounded-2xl bg-slate-800" />}>
+    <Suspense fallback={<div className="h-[32rem] skeleton rounded-2xl" />}>
       <Calendar searchParams={props.searchParams} />
     </Suspense>
   );
@@ -36,6 +36,10 @@ async function Calendar({ searchParams }: { searchParams: PageProps<"/calendar">
   const byDate = new Map<string, UpcomingVolume[]>();
   for (const v of volumes) byDate.set(v.release_date!, [...(byDate.get(v.release_date!) ?? []), v]);
   const total = volumes.reduce((sum, v) => sum + (v.price ?? 0), 0);
+
+  // แถบ "7 วันข้างหน้า" ดึงแยก เพราะอาจคาบเกี่ยวเดือนถัดไป
+  let soon = await getUpcomingVolumes(today, 7);
+  if (library) soon = soon.filter((v) => library.followed.has(v.edition_id));
 
   const href = (target: Month, mineFlag = onlyMine) =>
     `/calendar?m=${monthKey(target)}${mineFlag ? "&mine=1" : ""}`;
@@ -69,6 +73,32 @@ async function Calendar({ searchParams }: { searchParams: PageProps<"/calendar">
         </p>
       </div>
 
+      {soon.length > 0 && (
+        <section className="rounded-2xl border border-blue-500/30 bg-gradient-to-r from-blue-600/15 to-transparent p-4">
+          <h2 className="mb-3 text-sm font-semibold text-blue-300">ออกใน 7 วันข้างหน้า</h2>
+          <ul className="flex gap-3 overflow-x-auto pb-1">
+            {soon.map((v) => (
+              <li key={v.id} className="shrink-0">
+                <Link
+                  href={`/series/${v.series.slug}`}
+                  className="flex w-64 items-center gap-3 rounded-xl border border-slate-800 bg-slate-900 p-2.5 transition hover:border-blue-500/50"
+                >
+                  <Cover series={v.series} size="sm" />
+                  <div className="min-w-0 flex-1">
+                    <div className="truncate text-sm font-medium">
+                      {v.series.title_th} <span className="text-slate-400">เล่ม {v.number}</span>
+                    </div>
+                    <div className="mt-1">
+                      <CountdownBadge date={v.release_date} today={today} />
+                    </div>
+                  </div>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+
       {/* จอใหญ่: ตารางปฏิทิน */}
       <div className="hidden overflow-hidden rounded-2xl border border-slate-800 bg-slate-900 md:block">
         <div className="grid grid-cols-7 border-b border-slate-800 bg-slate-800/50 text-center text-xs font-medium text-slate-400">
@@ -79,7 +109,10 @@ async function Calendar({ searchParams }: { searchParams: PageProps<"/calendar">
           ))}
         </div>
         {monthGrid(month).map((week, i) => (
-          <div key={i} className="grid grid-cols-7 border-b border-slate-800 last:border-b-0">
+          <div
+            key={i}
+            className={`grid grid-cols-7 border-b border-slate-800 last:border-b-0 ${week.includes(today) ? "bg-blue-500/[0.06]" : ""}`}
+          >
             {week.map((date, j) => (
               <DayCell key={j} date={date} today={today} volumes={date ? (byDate.get(date) ?? []) : []} />
             ))}
@@ -95,9 +128,9 @@ async function Calendar({ searchParams }: { searchParams: PageProps<"/calendar">
           <ul className="flex flex-col gap-3">
             {[...byDate].map(([date, list]) => (
               <li key={date} className="rounded-xl border border-slate-800 bg-slate-900 p-3">
-                <div className={`mb-2 text-sm font-semibold ${date === today ? "text-blue-400" : "text-slate-400"}`}>
+                <div className={`mb-2 flex items-center gap-2 text-sm font-semibold ${date === today ? "text-blue-400" : "text-slate-400"}`}>
                   {new Date(`${date}T00:00:00Z`).toLocaleDateString("th-TH", { weekday: "long", day: "numeric", month: "long", timeZone: "UTC" })}
-                  {date === today && " · วันนี้"}
+                  <CountdownBadge date={date} today={today} />
                 </div>
                 <ul className="flex flex-col gap-2">
                   {list.map((v) => (
@@ -129,13 +162,20 @@ function DayCell({ date, today, volumes }: { date: string | null; today: string;
   const isToday = date === today;
   const isPast = date < today;
   return (
-    <div className={`min-h-28 border-r border-slate-800 p-1.5 last:border-r-0 ${isPast ? "bg-slate-950/40" : ""}`}>
-      <div
-        className={`mb-1 flex h-6 w-6 items-center justify-center rounded-full text-xs ${
-          isToday ? "bg-blue-600 font-bold text-white" : isPast ? "text-slate-500" : "text-slate-300"
-        }`}
-      >
-        {Number(date.slice(8))}
+    <div
+      className={`min-h-28 border-r border-slate-800 p-1.5 last:border-r-0 ${isPast ? "bg-slate-950/40" : ""} ${
+        isToday ? "relative z-[1] ring-2 ring-inset ring-blue-500/70" : ""
+      }`}
+    >
+      <div className="mb-1 flex items-center gap-1.5">
+        <div
+          className={`flex h-6 w-6 items-center justify-center rounded-full text-xs ${
+            isToday ? "bg-blue-600 font-bold text-white shadow-[0_0_10px_rgb(59_130_246/0.7)]" : isPast ? "text-slate-500" : "text-slate-300"
+          }`}
+        >
+          {Number(date.slice(8))}
+        </div>
+        {isToday && <span className="text-[11px] font-semibold text-blue-400">วันนี้</span>}
       </div>
       <ul className="flex flex-col gap-1">
         {volumes.map((v) => (

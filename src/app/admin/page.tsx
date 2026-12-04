@@ -23,7 +23,7 @@ export const metadata: Metadata = { robots: { index: false } };
 
 export default function AdminPage(props: PageProps<"/admin">) {
   return (
-    <Suspense fallback={<div className="h-96 animate-pulse rounded-2xl bg-slate-800" />}>
+    <Suspense fallback={<div className="h-96 skeleton rounded-2xl" />}>
       <Admin searchParams={props.searchParams} />
     </Suspense>
   );
