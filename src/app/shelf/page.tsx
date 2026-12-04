@@ -55,6 +55,15 @@ async function Shelf() {
 
   return (
     <>
+      {user.guest && (
+        <p className="rounded-xl border border-blue-500/30 bg-blue-500/10 p-4 text-sm text-slate-300">
+          นี่คือบัญชีทดลอง ใส่เรื่องตัวอย่างไว้ให้ 3 เรื่องแล้ว ลองกดติดตามเรื่องอื่น ติ๊กเล่มที่มี หรือเปิด{" "}
+          <Link href="/buylist" className="text-blue-400 hover:underline">
+            หน้าต้องซื้อ
+          </Link>{" "}
+          ได้เลย ออกจากระบบแล้วข้อมูลจะหายไป
+        </p>
+      )}
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
         <Total label="ติดตาม" value={`${library.followed.size} เรื่อง`} />
         <Total label="มีแล้ว" value={`${totals.owned} เล่ม`} />

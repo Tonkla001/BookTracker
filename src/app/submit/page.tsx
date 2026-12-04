@@ -43,6 +43,14 @@ async function SubmitBody({ searchParams }: { searchParams: PageProps<"/submit">
     );
   }
 
+  if (user.guest) {
+    return (
+      <p className="rounded-lg bg-amber-500/10 p-4 text-sm text-amber-300">
+        บัญชีทดลองส่งข้อมูลไม่ได้ (กันสแปม) กรุณาออกจากระบบ แล้วเข้าสู่ระบบด้วยอีเมลก่อนส่งข้อมูล
+      </p>
+    );
+  }
+
   const [editions, mine] = await Promise.all([searchEditions(""), getMySubmissions(user)]);
   const options: EditionOption[] = editions
     .map((e) => ({

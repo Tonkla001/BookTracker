@@ -1,8 +1,10 @@
 import Link from "next/link";
 import { Suspense } from "react";
 import { connection } from "next/server";
+import { GuestButton } from "@/components/GuestButton";
 import { SearchBox } from "@/components/SearchBox";
 import { CardGridSkeleton, Cover, EditionCard, FormatBadge } from "@/components/ui";
+import { getCurrentUser } from "@/lib/auth";
 import { getUpcomingVolumes, searchEditions, todayInBangkok } from "@/lib/data";
 import { baht, thaiDate } from "@/lib/format";
 
@@ -15,6 +17,9 @@ export default function Home() {
           ติดตามมังงะและไลท์โนเวลฉบับแปลไทยในที่เดียว ดูวันวางขาย เช็กเล่มที่ยังขาด และรู้ทันเรื่องที่โดนดอง
         </p>
         <SearchBox />
+        <Suspense>
+          <GuestCta />
+        </Suspense>
       </section>
 
       <section>
@@ -40,6 +45,18 @@ export default function Home() {
           <AllEditions />
         </Suspense>
       </section>
+    </div>
+  );
+}
+
+/** คนที่ยังไม่ได้ล็อกอิน: ชวนลองใช้ชั้นหนังสือกับหน้าต้องซื้อด้วยบัญชีทดลอง */
+async function GuestCta() {
+  await connection();
+  if (await getCurrentUser()) return null;
+  return (
+    <div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-sm text-blue-100">
+      <GuestButton className="rounded-lg bg-white px-4 py-2 font-semibold text-blue-900 hover:bg-blue-50" />
+      <span>ดูชั้นหนังสือ เล่มที่ขาด และรายการต้องซื้อ ด้วยบัญชีทดลอง</span>
     </div>
   );
 }

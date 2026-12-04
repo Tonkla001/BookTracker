@@ -38,6 +38,7 @@ async function requireAdmin() {
 export async function submitVolume(_prev: FormState, formData: FormData): Promise<FormState> {
   const user = await requireUser();
   if (isDemoMode || user.demo) return { ok: false, message: "โหมดทดลองส่งข้อมูลไม่ได้ ต้องเชื่อมต่อ Supabase ก่อน" };
+  if (user.guest) return { ok: false, message: "บัญชีทดลองส่งข้อมูลไม่ได้ กรุณาเข้าสู่ระบบด้วยอีเมล" };
 
   const parsed = parseVolumeSubmission(reader(formData));
   if (!parsed.ok) return { ok: false, message: "กรุณาแก้ข้อมูลที่ไฮไลต์ไว้", errors: parsed.errors, values: valuesOf(formData) };

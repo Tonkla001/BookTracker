@@ -5,6 +5,8 @@ export interface CurrentUser {
   id: string;
   email: string;
   demo: boolean;
+  /** บัญชีทดลองจากปุ่ม "ลองใช้เลย" (ไม่มีอีเมล ออกจากระบบแล้วข้อมูลหาย) */
+  guest: boolean;
 }
 
 export const DEMO_USER_COOKIE = "demo_user";
@@ -13,7 +15,7 @@ export const DEMO_USER_COOKIE = "demo_user";
 export async function getCurrentUser(): Promise<CurrentUser | null> {
   if (isDemoMode) {
     const name = (await cookies()).get(DEMO_USER_COOKIE)?.value;
-    return name ? { id: "demo", email: name, demo: true } : null;
+    return name ? { id: "demo", email: name, demo: true, guest: false } : null;
   }
 
   const supabase = await getServerSupabase();
@@ -21,5 +23,6 @@ export async function getCurrentUser(): Promise<CurrentUser | null> {
   const { data } = await supabase.auth.getClaims();
   const claims = data?.claims;
   if (!claims) return null;
-  return { id: claims.sub, email: String(claims.email ?? ""), demo: false };
+  const guest = claims.is_anonymous === true;
+  return { id: claims.sub, email: guest ? "บัญชีทดลอง" : String(claims.email ?? ""), demo: false, guest };
 }

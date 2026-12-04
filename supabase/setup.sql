@@ -134,8 +134,12 @@ alter table submissions enable row level security;
 -- ผู้ใช้ส่งได้เฉพาะในชื่อตัวเอง และต้องเป็นสถานะรออนุมัติเท่านั้น (ส่งมาเป็น approved เองไม่ได้)
 drop policy if exists "submit own" on submissions;
 drop policy if exists "read own or admin" on submissions;
+-- บัญชีทดลอง (anonymous sign-in จากปุ่ม "ลองใช้เลย") ส่งไม่ได้ กันสแปม
 create policy "submit own" on submissions for insert to authenticated
-  with check (user_id = auth.uid() and status = 'pending' and reviewed_at is null and review_note is null);
+  with check (
+    user_id = auth.uid() and status = 'pending' and reviewed_at is null and review_note is null
+    and coalesce((auth.jwt() ->> 'is_anonymous')::boolean, false) = false
+  );
 -- ผู้ใช้เห็นของตัวเอง แอดมินเห็นทั้งหมด
 create policy "read own or admin" on submissions for select to authenticated
   using (user_id = auth.uid() or (select is_admin()));

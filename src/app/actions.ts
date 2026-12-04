@@ -4,7 +4,8 @@ import { cookies, headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { refresh, revalidatePath } from "next/cache";
 import { DEMO_USER_COOKIE, getCurrentUser } from "@/lib/auth";
-import { getEditionsByIds, todayInBangkok } from "@/lib/data";
+import { getEditionsByIds, searchEditions, todayInBangkok } from "@/lib/data";
+import { pickGuestSample } from "@/lib/guest";
 import { clearDemoLibrary, setFollow, setOwned } from "@/lib/library";
 import { createClient } from "@supabase/supabase-js";
 import { getServerSupabase, isDemoMode, supabaseKey, supabaseUrl } from "@/lib/supabase";
@@ -46,6 +47,40 @@ export async function sendMagicLink(_prev: LoginState, formData: FormData): Prom
 export async function demoLogin() {
   if (!isDemoMode) throw new Error("ใช้ได้เฉพาะโหมดทดลอง");
   (await cookies()).set(DEMO_USER_COOKIE, "ผู้ใช้ทดลอง", { httpOnly: true, sameSite: "lax", path: "/" });
+  redirect("/shelf");
+}
+
+/**
+ * ปุ่ม "ลองใช้เลย": สร้างบัญชีทดลองที่ไม่ต้องมีอีเมล (Supabase anonymous sign-in)
+ * แล้วใส่เรื่องที่ติดตามกับเล่มที่มีแล้วให้ 3 เรื่อง เพื่อให้เห็นชั้นหนังสือและหน้าต้องซื้อทันที
+ */
+export async function startGuest() {
+  const sample = pickGuestSample(await searchEditions(), todayInBangkok());
+
+  if (isDemoMode) {
+    (await cookies()).set(DEMO_USER_COOKIE, "ผู้ใช้ทดลอง", { httpOnly: true, sameSite: "lax", path: "/" });
+    const user = { id: "demo", email: "ผู้ใช้ทดลอง", demo: true, guest: false };
+    for (const id of sample.follow) await setFollow(user, id, true);
+    await setOwned(user, sample.owned, true);
+    redirect("/shelf");
+  }
+
+  // ใช้ client ตัวเดียวกับที่เพิ่งล็อกอินบันทึกข้อมูลตั้งต้น เพราะ session ใหม่อยู่ใน client ตัวนี้แล้ว
+  // (cookie ที่เพิ่งตั้งจะถูกส่งกลับไปที่เบราว์เซอร์ตอนจบคำขอนี้)
+  const supabase = await getServerSupabase();
+  const { data, error } = await supabase.auth.signInAnonymously();
+  if (error || !data.user) {
+    // ยังไม่ได้เปิด Anonymous sign-ins ใน Supabase หรือขอถี่เกินไป
+    console.error("[startGuest]", error?.code, error?.message);
+    redirect("/login?guest=failed");
+  }
+  const user_id = data.user.id;
+  const [follows, owned] = await Promise.all([
+    supabase.from("follows").insert(sample.follow.map((edition_id) => ({ user_id, edition_id }))),
+    supabase.from("owned_volumes").insert(sample.owned.map((volume_id) => ({ user_id, volume_id }))),
+  ]);
+  // ใส่ข้อมูลตั้งต้นไม่สำเร็จก็ยังใช้งานต่อได้ แค่ชั้นหนังสือจะว่าง
+  if (follows.error || owned.error) console.error("[startGuest] seed", follows.error?.message, owned.error?.message);
   redirect("/shelf");
 }
 
