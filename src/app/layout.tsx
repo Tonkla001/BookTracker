@@ -63,8 +63,16 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
           </nav>
         </header>
         <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-8">{children}</main>
-        <footer className="border-t border-slate-800 py-6 text-center text-xs text-slate-400">
-          ข้อมูลต้นฉบับจาก AniList · ข้อมูลฉบับไทยมาจากผู้ใช้ช่วยกันเพิ่ม
+        <footer className="flex flex-col gap-2 border-t border-slate-800 px-4 py-6 text-center text-xs text-slate-400">
+          <p>
+            ข้อมูลต้นฉบับจาก AniList · ข้อมูลฉบับไทยจากประกาศของสำนักพิมพ์ ผู้ใช้ช่วยกันแจ้ง และแอดมินตรวจก่อนขึ้นเว็บ ·{" "}
+            <Link href="/submit" className="text-blue-400 hover:underline">
+              แจ้งข้อมูลเล่ม
+            </Link>
+          </p>
+          <p className="text-slate-500">
+            NextVol ไม่ใช่เว็บไซต์ทางการของสำนักพิมพ์ใด ๆ วันวางขายและราคาอาจเปลี่ยนแปลงได้ โปรดตรวจสอบกับประกาศต้นทาง
+          </p>
         </footer>
       </body>
     </html>

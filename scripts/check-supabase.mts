@@ -44,6 +44,26 @@ if (!series.error) {
   // คนที่ไม่ได้ล็อกอินต้องเขียนข้อมูลผู้ใช้ไม่ได้ ถ้าเขียนได้แปลว่า RLS ไม่ทำงาน
   const write = await supabase.from("follows").insert({ user_id: "00000000-0000-0000-0000-000000000000", edition_id: 1 });
   report(!!write.error, "คนที่ไม่ได้ล็อกอินเขียนข้อมูลผู้ใช้ไม่ได้ (RLS ทำงาน)", "อันตราย: เปิด Row Level Security ให้ตาราง follows");
+
+  // ---- ระบบแจ้งข้อมูล + แอดมิน (supabase/admin.sql) ----
+  const source = await supabase.from("volumes").select("source_url").limit(1);
+  report(!source.error, "มีคอลัมน์ลิงก์ที่มาของเล่ม (source_url)", "ยังไม่ได้รัน supabase/admin.sql ใน SQL Editor");
+
+  const subs = await supabase.from("submissions").select("id").limit(1);
+  report(!!subs.error || (subs.data?.length ?? 0) === 0, "คนที่ไม่ได้ล็อกอินอ่านข้อมูลที่ผู้ใช้ส่งไม่ได้", "อันตราย: ตรวจ RLS ของตาราง submissions");
+
+  const submit = await supabase.from("submissions").insert({
+    edition_id: 1,
+    volume_number: 1,
+    source_url: "https://example.com",
+  });
+  report(!!submit.error, "คนที่ไม่ได้ล็อกอินส่งข้อมูลไม่ได้", "อันตราย: ตรวจ RLS ของตาราง submissions");
+
+  const catalog = await supabase.from("publishers").insert({ name: "ทดสอบสิทธิ์" });
+  report(!!catalog.error, "คนที่ไม่ได้ล็อกอินเพิ่มสำนักพิมพ์ไม่ได้", "อันตราย: ตรวจ policy admin write ของ publishers");
+
+  const approve = await supabase.rpc("approve_submission", { submission_id: 1 });
+  report(!!approve.error, "คนที่ไม่ได้ล็อกอินกดอนุมัติไม่ได้", "อันตราย: ตรวจสิทธิ์ execute ของ approve_submission");
 }
 
 console.log(failed ? "\nยังมีจุดที่ต้องแก้" : "\nเชื่อม Supabase เรียบร้อย 🎉 รัน npm run dev ใหม่ได้เลย");

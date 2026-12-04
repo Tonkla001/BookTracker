@@ -29,11 +29,12 @@ const sql = [
 ].join("\n");
 
 writeFileSync(new URL("../supabase/seed.sql", import.meta.url), sql + "\n");
-// setup.sql = schema + seed ในไฟล์เดียว วางใน SQL Editor แล้วกด Run ครั้งเดียวจบ
+// setup.sql = schema + admin + seed ในไฟล์เดียว วางใน SQL Editor แล้วกด Run ครั้งเดียวจบ
 const schema = readFileSync(new URL("../supabase/schema.sql", import.meta.url), "utf8");
+const admin = readFileSync(new URL("../supabase/admin.sql", import.meta.url), "utf8");
 writeFileSync(
   new URL("../supabase/setup.sql", import.meta.url),
-  `-- สร้างอัตโนมัติจาก schema.sql + seed.sql (npm run seed:generate) ห้ามแก้ไฟล์นี้โดยตรง\n\n${schema}\n${sql}\n`,
+  `-- สร้างอัตโนมัติจาก schema.sql + admin.sql + seed.sql (npm run seed:generate) ห้ามแก้ไฟล์นี้โดยตรง\n\n${schema}\n${admin}\n${sql}\n`,
 );
 // reseed.sql = ลบข้อมูลเดิมทั้งหมด (รวมข้อมูลติดตามของผู้ใช้) แล้วใส่ข้อมูลตัวอย่างใหม่ ใช้กับฐานข้อมูลที่สร้างตารางไว้แล้ว
 writeFileSync(

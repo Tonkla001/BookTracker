@@ -29,6 +29,8 @@ export interface Volume {
   /** วันที่รูปแบบ YYYY-MM-DD หรือ null ถ้ายังไม่ประกาศ */
   release_date: string | null;
   price?: number | null;
+  /** ลิงก์ประกาศต้นทางของสำนักพิมพ์ */
+  source_url?: string | null;
 }
 
 export interface Edition {

@@ -1,4 +1,5 @@
 import { createServerClient } from "@supabase/ssr";
+import { io } from "next/cache";
 import { cookies } from "next/headers";
 
 export const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
@@ -13,6 +14,9 @@ export const isDemoMode = !supabaseUrl || !supabaseKey;
  */
 export async function getServerSupabase() {
   if (isDemoMode) throw new Error("ยังไม่ได้ตั้งค่า Supabase");
+  // ไลบรารี Supabase เรียก Date.now() เช็กว่า session หมดอายุหรือยัง Next.js 16 (Cache Components)
+  // จึงต้องบอกก่อนว่าส่วนนี้ทำงานตอนมีคำขอจริงเท่านั้น ไม่ใช่ตอน prerender (ระหว่างคำขอจริง io() คืนค่าทันที)
+  await io();
   const cookieStore = await cookies();
   return createServerClient(supabaseUrl!, supabaseKey!, {
     cookies: {

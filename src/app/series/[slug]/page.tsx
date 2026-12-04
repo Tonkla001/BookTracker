@@ -84,6 +84,13 @@ function EditionSection({
         <span className="text-sm text-slate-400">· {statusLabel[edition.status]}</span>
         <StalledBadge edition={edition} today={today} />
         <div className="ml-auto flex items-center gap-2">
+          <Link
+            href={`/submit?edition=${edition.id}`}
+            className="rounded-lg px-3 py-1.5 text-sm text-slate-400 hover:bg-slate-800 hover:text-slate-100"
+            title="สำนักพิมพ์ประกาศเล่มใหม่หรือเลื่อนวัน? แจ้งได้ที่นี่"
+          >
+            แจ้งข้อมูลเล่ม
+          </Link>
           {library ? (
             <>
               {ownedCount < released && (
@@ -155,6 +162,17 @@ function EditionSection({
                 <td className="py-2">
                   {thaiDate(v.release_date)}
                   {upcoming && <span className="ml-2 rounded bg-blue-500/15 px-1.5 text-xs">เร็ว ๆ นี้</span>}
+                  {v.source_url && (
+                    <a
+                      href={v.source_url}
+                      target="_blank"
+                      rel="noopener noreferrer nofollow"
+                      className="ml-2 text-xs text-slate-500 hover:text-sky-400"
+                      title="ดูประกาศของสำนักพิมพ์"
+                    >
+                      ที่มา ↗
+                    </a>
+                  )}
                 </td>
                 <td className="py-2 text-right">{baht(v.price)}</td>
                 {library && (

@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { checkStalled } from "@/lib/stalled";
 import { formatLabel, thaiDate } from "@/lib/format";
+import type { SubmissionStatus } from "@/lib/submissions";
 import type { EditionDetail, Format, Series } from "@/lib/types";
 
 /** ปกชั่วคราว ใช้แทนรูปปกจริงจนกว่าจะมี cover_url */
@@ -91,4 +92,15 @@ export function CardGridSkeleton({ count = 5 }: { count?: number }) {
       ))}
     </div>
   );
+}
+
+const SUBMISSION_STATUS: Record<SubmissionStatus, { label: string; className: string }> = {
+  pending: { label: "รอตรวจ", className: "bg-amber-500/15 text-amber-300" },
+  approved: { label: "อนุมัติแล้ว", className: "bg-emerald-500/15 text-emerald-300" },
+  rejected: { label: "ไม่อนุมัติ", className: "bg-red-500/15 text-red-300" },
+};
+
+export function SubmissionStatusBadge({ status }: { status: SubmissionStatus }) {
+  const s = SUBMISSION_STATUS[status];
+  return <span className={`rounded px-2 py-0.5 text-xs font-medium ${s.className}`}>{s.label}</span>;
 }

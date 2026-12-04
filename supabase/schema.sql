@@ -59,16 +59,7 @@ create table owned_volumes (
   primary key (user_id, volume_id)
 );
 
--- ข้อมูลที่ผู้ใช้เสนอเข้ามา รอแอดมินอนุมัติ
-create table submissions (
-  id         bigint generated always as identity primary key,
-  user_id    uuid not null references auth.users(id),
-  type       text not null,                  -- เช่น 'new_volume', 'edit_series'
-  payload    jsonb not null,
-  status     text not null default 'pending'
-             check (status in ('pending', 'approved', 'rejected')),
-  created_at timestamptz not null default now()
-);
+-- ตาราง submissions, admins และสิทธิ์แอดมิน อยู่ในไฟล์ admin.sql
 
 -- Row Level Security: ทุกคนอ่านข้อมูลหนังสือได้ แต่ข้อมูลส่วนตัวเห็นเฉพาะเจ้าของ
 alter table publishers    enable row level security;
@@ -77,7 +68,6 @@ alter table thai_editions enable row level security;
 alter table volumes       enable row level security;
 alter table follows       enable row level security;
 alter table owned_volumes enable row level security;
-alter table submissions   enable row level security;
 
 create policy "public read" on publishers    for select using (true);
 create policy "public read" on series        for select using (true);
@@ -88,14 +78,9 @@ create policy "own follows" on follows
   for all using (auth.uid() = user_id) with check (auth.uid() = user_id);
 create policy "own volumes" on owned_volumes
   for all using (auth.uid() = user_id) with check (auth.uid() = user_id);
-create policy "own submissions read" on submissions
-  for select using (auth.uid() = user_id);
-create policy "submit" on submissions
-  for insert with check (auth.uid() = user_id);
 
 -- สิทธิ์ให้ Supabase API เข้าถึงตาราง (RLS ข้างบนยังคุมอีกชั้นว่าแต่ละคนเห็นแถวไหน)
 -- ใส่ไว้ชัด ๆ เพราะโปรเจกต์ Supabase รุ่นใหม่อาจไม่เปิดสิทธิ์ให้ตารางใหม่อัตโนมัติ
 grant usage on schema public to anon, authenticated;
 grant select on publishers, series, thai_editions, volumes to anon, authenticated;
 grant select, insert, update, delete on follows, owned_volumes to authenticated;
-grant select, insert on submissions to authenticated;
