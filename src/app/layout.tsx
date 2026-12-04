@@ -16,7 +16,7 @@ const siteUrl = process.env.VERCEL_PROJECT_PRODUCTION_URL
   ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}`
   : "http://localhost:3000";
 
-const description = "เช็กวันวางขายเล่มใหม่ เล่มไหนมีแล้ว เล่มไหนขาด และเรื่องไหนโดนดอง";
+const description = "เช็กวันวางขายเล่มใหม่ เล่มไหนมีแล้ว เล่มไหนขาด และเรื่องไหนยังไม่มีข่าวเล่มต่อไป";
 
 export const metadata: Metadata = {
   metadataBase: new URL(siteUrl),

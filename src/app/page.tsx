@@ -14,7 +14,7 @@ export default function Home() {
       <section className="flex flex-col items-start gap-4 rounded-2xl bg-gradient-to-br from-blue-600 via-blue-800 to-blue-950 p-8 text-white">
         <h1 className="text-3xl font-bold sm:text-4xl">เล่มต่อไปออกเมื่อไร?</h1>
         <p className="max-w-xl text-blue-100">
-          ติดตามมังงะและไลท์โนเวลฉบับแปลไทยในที่เดียว ดูวันวางขาย เช็กเล่มที่ยังขาด และรู้ทันเรื่องที่โดนดอง
+          ติดตามมังงะและไลท์โนเวลฉบับแปลไทยในที่เดียว ดูวันวางขาย เช็กเล่มที่ยังขาด และรู้ว่าเรื่องไหนยังไม่มีข่าวเล่มต่อไป
         </p>
         <SearchBox />
         <Suspense>

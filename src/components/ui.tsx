@@ -40,8 +40,11 @@ export function StalledBadge({ edition, today }: { edition: EditionDetail; today
   const r = checkStalled(edition.volumes, edition.status, new Date(`${today}T00:00:00Z`));
   if (r.level === "stalled") {
     return (
-      <span className="rounded-full bg-red-500/15 px-2 py-0.5 text-xs font-medium text-red-300" title={`ปกติออกทุก ~${r.averageGapDays} วัน`}>
-        ⚠ อาจโดนดอง (เลยกำหนด {r.daysOverdue} วัน)
+      <span
+        className="rounded-full bg-slate-500/20 px-2 py-0.5 text-xs font-medium text-slate-300"
+        title={`ปกติออกทุก ~${r.averageGapDays} วัน ตอนนี้เลยรอบปกติมา ${r.daysOverdue} วัน และยังไม่มีประกาศวันวางขายเล่มถัดไป`}
+      >
+        ยังไม่มีข่าวเล่มต่อไป
       </span>
     );
   }

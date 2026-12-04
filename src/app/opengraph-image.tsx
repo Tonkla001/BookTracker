@@ -6,7 +6,7 @@ export const size = { width: 1200, height: 630 };
 export const contentType = "image/png";
 
 const THAI_LINE = "เล่มต่อไปออกเมื่อไร? ติดตามมังงะและไลท์โนเวลฉบับแปลไทย";
-const EN_LINE = "Release calendar · Bookshelf · Stalled alerts";
+const EN_LINE = "Release calendar · Bookshelf · Buylist";
 
 // ฟอนต์ตั้งต้นของ next/og ไม่มีตัวอักษรไทย จึงโหลด Noto Sans Thai เฉพาะตัวอักษรที่ใช้จาก Google Fonts
 // ถ้าโหลดไม่ได้ (เช่นไม่มีเน็ตตอน build) ก็ยังได้รูป แค่ไม่มีบรรทัดภาษาไทย
