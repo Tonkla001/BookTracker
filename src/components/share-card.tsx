@@ -1,6 +1,7 @@
 "use client";
 
 import { useRef, useState } from "react";
+import { Icon } from "./icons";
 import { toast } from "./toast";
 
 /** ปุ่มเปิดการ์ดสรุปชั้นหนังสือ ดูตัวอย่าง ดาวน์โหลด หรือแชร์ผ่านเมนูแชร์ของมือถือ */
@@ -46,9 +47,10 @@ export function ShareCardButton() {
       <button
         type="button"
         onClick={open}
-        className="rounded-lg bg-gradient-to-r from-blue-600 to-violet-600 px-4 py-2 text-sm font-semibold text-white shadow-lg shadow-blue-900/40 transition hover:brightness-110"
+        className="flex items-center gap-2 rounded-lg bg-gradient-to-r from-blue-600 to-violet-600 px-4 py-2 text-sm font-semibold text-white shadow-lg shadow-blue-900/40 transition hover:brightness-110"
       >
-        🎴 การ์ดสรุปของฉัน
+        <Icon name="share" className="h-4 w-4" />
+        การ์ดสรุปของฉัน
       </button>
       <dialog
         ref={dialog}

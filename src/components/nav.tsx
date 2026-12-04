@@ -3,32 +3,9 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Suspense } from "react";
+import { Icon, type IconName } from "./icons";
 
-const ICONS: Record<string, React.ReactNode> = {
-  home: <path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z" />,
-  search: (
-    <>
-      <circle cx="11" cy="11" r="7" />
-      <path d="m20 20-3.5-3.5" />
-    </>
-  ),
-  calendar: (
-    <>
-      <rect x="3" y="5" width="18" height="16" rx="2" />
-      <path d="M3 10h18M8 3v4M16 3v4" />
-    </>
-  ),
-  shelf: <path d="M4 4h3v16H4zM9 4h3v16H9zM14.5 4.5l2.9-.8 3.6 15.6-2.9.7zM2 21h20" />,
-  cart: (
-    <>
-      <path d="M3 4h2l2.4 11h10.2L20 8H6.2" />
-      <circle cx="9" cy="19.5" r="1.5" />
-      <circle cx="17" cy="19.5" r="1.5" />
-    </>
-  ),
-};
-
-const LINKS = [
+const LINKS: { href: string; label: string; icon: IconName; mobileOnly?: boolean }[] = [
   { href: "/", label: "หน้าแรก", icon: "home", mobileOnly: true },
   { href: "/search", label: "ทุกเรื่อง", icon: "search" },
   { href: "/calendar", label: "ปฏิทิน", icon: "calendar" },
@@ -97,18 +74,7 @@ export const BottomNav = withPathname(function BottomNav({ pathname }) {
                 aria-current={active ? "page" : undefined}
                 className={`flex flex-col items-center gap-0.5 py-2 text-[11px] transition-colors ${active ? "text-blue-400" : "text-slate-400"}`}
               >
-                <svg
-                  viewBox="0 0 24 24"
-                  className={`h-6 w-6 transition-transform ${active ? "scale-110" : ""}`}
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth={1.8}
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  aria-hidden="true"
-                >
-                  {ICONS[l.icon]}
-                </svg>
+                <Icon name={l.icon} className={`h-6 w-6 transition-transform ${active ? "scale-110" : ""}`} />
                 {l.label}
               </Link>
             </li>

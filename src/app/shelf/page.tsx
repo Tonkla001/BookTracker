@@ -4,6 +4,7 @@ import { redirect } from "next/navigation";
 import { connection } from "next/server";
 import { Bookshelf } from "@/components/bookshelf";
 import { CompletionWatcher, CountUp } from "@/components/fx";
+import { Icon, type IconName } from "@/components/icons";
 import { ShareCardButton } from "@/components/share-card";
 import { accentColor, Cover, FormatBadge, StalledBadge, VolumeSpines } from "@/components/ui";
 import { getCurrentUser } from "@/lib/auth";
@@ -70,10 +71,10 @@ async function Shelf({ searchParams }: { searchParams: PageProps<"/shelf">["sear
         </p>
       )}
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-        <Total label="ติดตาม" icon="📚" value={<CountUp value={library.followed.size} suffix=" เรื่อง" />} />
-        <Total label="มีแล้ว" icon="✅" value={<CountUp value={totals.owned} suffix=" เล่ม" />} />
-        <Total label="ยังขาด" icon="🛒" value={<CountUp value={totals.missing} suffix=" เล่ม" />} highlight={totals.missing > 0} />
-        <Total label="มูลค่าที่สะสม" icon="💰" value={<CountUp value={totals.value} kind="baht" />} />
+        <Total label="ติดตาม" icon="bookmark" value={<CountUp value={library.followed.size} suffix=" เรื่อง" />} />
+        <Total label="มีแล้ว" icon="check" value={<CountUp value={totals.owned} suffix=" เล่ม" />} />
+        <Total label="ยังขาด" icon="cart" value={<CountUp value={totals.missing} suffix=" เล่ม" />} highlight={totals.missing > 0} />
+        <Total label="มูลค่าที่สะสม" icon="wallet" value={<CountUp value={totals.value} kind="baht" />} />
       </div>
       {totals.missing > 0 && (
         <Link href="/buylist" className="-mt-4 self-start text-sm text-blue-400 hover:underline">
@@ -117,7 +118,10 @@ async function Shelf({ searchParams }: { searchParams: PageProps<"/shelf">["sear
                       <FormatBadge format={edition.format} />
                       <StalledBadge edition={edition} today={today} />
                       {complete && (
-                        <span className="rounded-full bg-amber-400/15 px-2 py-0.5 text-xs font-medium text-amber-300">🏆 เก็บครบ</span>
+                        <span className="flex items-center gap-1 rounded-full bg-amber-400/15 px-2 py-0.5 text-xs font-medium text-amber-300">
+                          <Icon name="trophy" className="h-3.5 w-3.5" />
+                          เก็บครบ
+                        </span>
                       )}
                       {!following && <span className="text-xs text-slate-500">(ไม่ได้ติดตาม)</span>}
                     </div>
@@ -160,14 +164,12 @@ function ViewTab({ href, active, label }: { href: string; active: boolean; label
   );
 }
 
-function Total({ label, value, icon, highlight = false }: { label: string; value: React.ReactNode; icon: string; highlight?: boolean }) {
+function Total({ label, value, icon, highlight = false }: { label: string; value: React.ReactNode; icon: IconName; highlight?: boolean }) {
   return (
     <div className="reveal rounded-xl border border-slate-800 bg-gradient-to-br from-slate-900 to-slate-900/40 p-4">
       <div className="flex items-center justify-between text-xs text-slate-400">
         {label}
-        <span aria-hidden="true" className="text-base">
-          {icon}
-        </span>
+        <Icon name={icon} className={`h-[18px] w-[18px] ${highlight ? "text-amber-400/80" : "text-slate-500"}`} />
       </div>
       <div className={`text-xl font-bold tabular-nums ${highlight ? "text-amber-400" : ""}`}>{value}</div>
     </div>
