@@ -61,6 +61,11 @@ async function Shelf() {
         <Total label="ยังขาด" value={`${totals.missing} เล่ม`} highlight={totals.missing > 0} />
         <Total label="มูลค่าที่สะสม" value={baht(totals.value)} />
       </div>
+      {totals.missing > 0 && (
+        <Link href="/buylist" className="-mt-4 self-start text-sm text-blue-400 hover:underline">
+          ดูรายการต้องซื้อ พร้อมยอดเงินที่ต้องเตรียม →
+        </Link>
+      )}
 
       <ul className="flex flex-col gap-3">
         {rows.map(({ edition, status, following }) => {

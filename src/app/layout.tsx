@@ -53,7 +53,10 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
               ปฏิทิน
             </Link>
             <Link href="/shelf" className="text-sm text-slate-400 hover:text-slate-100">
-              ชั้นหนังสือของฉัน
+              ชั้นหนังสือ
+            </Link>
+            <Link href="/buylist" className="text-sm text-slate-400 hover:text-slate-100">
+              ต้องซื้อ
             </Link>
             <div className="ml-auto">
               <Suspense fallback={<div className="h-8 w-24" />}>
