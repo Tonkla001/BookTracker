@@ -139,3 +139,136 @@ export function parseNewEdition(get: Get): Result<NewEdition> {
   if (Object.keys(errors).length) return { ok: false, errors };
   return { ok: true, data: { series_id, new_series, publisher_id, new_publisher, format, status } };
 }
+
+// ---------- ใส่ข้อมูลหลายเล่มพร้อมกัน (แอดมิน) ----------
+
+export interface BatchRow {
+  /** บรรทัดที่เท่าไรในช่องที่วาง (นับจาก 1) */
+  line: number;
+  number: number;
+  release_date: string | null;
+  price: number | null;
+  /** ลิงก์ที่มาของเล่มนี้ ถ้าไม่ใส่ใช้ลิงก์รวมของชุด */
+  source_url: string | null;
+}
+
+export interface BatchError {
+  line: number;
+  text: string;
+  message: string;
+}
+
+const THAI_MONTHS = [
+  ["ม.ค.", "มกราคม"],
+  ["ก.พ.", "กุมภาพันธ์"],
+  ["มี.ค.", "มีนาคม"],
+  ["เม.ย.", "เมษายน"],
+  ["พ.ค.", "พฤษภาคม"],
+  ["มิ.ย.", "มิถุนายน"],
+  ["ก.ค.", "กรกฎาคม"],
+  ["ส.ค.", "สิงหาคม"],
+  ["ก.ย.", "กันยายน"],
+  ["ต.ค.", "ตุลาคม"],
+  ["พ.ย.", "พฤศจิกายน"],
+  ["ธ.ค.", "ธันวาคม"],
+];
+
+/**
+ * อ่านวันที่หลายรูปแบบที่เจอในประกาศของสำนักพิมพ์ แล้วคืนเป็น YYYY-MM-DD
+ * - 2026-12-15, 15/12/2026, 15-12-2026, 15.12.2026
+ * - ปี พ.ศ. ก็ได้ เช่น 15/12/2569 (ปีที่เกิน 2400 ถือเป็น พ.ศ.)
+ * - ชื่อเดือนไทย เช่น 15 ธ.ค. 2569 หรือ 15 ธันวาคม 2569
+ * อ่านไม่ได้หรือเป็นวันที่ไม่มีจริง (เช่น 31/02) คืน null
+ */
+export function parseFlexibleDate(raw: string): string | null {
+  const s = raw.trim();
+  let y: number, m: number, d: number;
+  let match: RegExpMatchArray | null;
+  if ((match = s.match(/^(\d{4})-(\d{1,2})-(\d{1,2})$/))) {
+    [y, m, d] = [Number(match[1]), Number(match[2]), Number(match[3])];
+  } else if ((match = s.match(/^(\d{1,2})[/.-](\d{1,2})[/.-](\d{4})$/))) {
+    [d, m, y] = [Number(match[1]), Number(match[2]), Number(match[3])];
+  } else if ((match = s.match(/^(\d{1,2})\s*(\S+?)\s*(\d{4})$/))) {
+    const name = match[2];
+    const idx = THAI_MONTHS.findIndex(([short, full]) => name === short || name === full || name === short.replace(/\./g, ""));
+    if (idx < 0) return null;
+    [d, m, y] = [Number(match[1]), idx + 1, Number(match[3])];
+  } else {
+    return null;
+  }
+  if (y > 2400) y -= 543;
+  const iso = `${y}-${String(m).padStart(2, "0")}-${String(d).padStart(2, "0")}`;
+  return isRealDate(iso) ? iso : null;
+}
+
+/**
+ * แยกบรรทัดเป็นช่อง [เลขเล่ม, วันที่, ราคา] และลิงก์ท้ายบรรทัด (ถ้ามี)
+ * ลิงก์แยกออกก่อน เพราะในลิงก์อาจมีจุลภาคหรือขีด แล้วที่เหลือ:
+ * แท็บหรือจุลภาคแยกตรง ๆ ส่วนเว้นวรรคต้องเดา เพราะวันที่แบบ "15 ธ.ค. 2569" ก็มีเว้นวรรค:
+ * ถ้าส่วนที่เหลือหลังเลขเล่มอ่านเป็นวันที่ได้ทั้งหมด = มีแต่วันที่ ไม่งั้นคำสุดท้ายคือราคา
+ */
+function splitCells(line: string): { cells: string[]; url: string | null } {
+  let url: string | null = null;
+  const m = line.match(/(?:^|[\s,])(https?:\/\/\S+)$/);
+  if (m) {
+    url = m[1];
+    // ตัดตัวคั่นที่ค้างท้าย (ช่องว่างเปล่าของวันที่/ราคาถือว่าไม่ได้ใส่อยู่แล้ว)
+    line = line.slice(0, line.length - url.length).replace(/[\s,]+$/, "");
+  }
+  if (line.includes("\t")) return { cells: line.split("\t").map((c) => c.trim()), url };
+  if (line.includes(",")) return { cells: line.split(",").map((c) => c.trim()), url };
+  const [first, ...rest] = line.replace(/\s*บาท$/, "").split(/\s+/);
+  if (rest.length === 0) return { cells: [first], url };
+  const restText = rest.join(" ");
+  if (parseFlexibleDate(restText)) return { cells: [first, restText], url };
+  return { cells: [first, rest.slice(0, -1).join(" "), rest[rest.length - 1]], url };
+}
+
+/**
+ * แยกข้อความที่วางมาเป็นรายการเล่ม บรรทัดละเล่ม: เลขเล่ม, วันวางขาย, ราคา, ลิงก์ที่มา
+ * - คั่นด้วยแท็บ (ก๊อปจาก Google Sheets/Excel) จุลภาค หรือเว้นวรรค
+ * - วันที่กับราคาเว้นว่างได้ (ถ้าเป็นเล่มที่มีอยู่แล้ว จะคงค่าเดิมไว้)
+ * - ลิงก์ท้ายบรรทัดใส่หรือไม่ก็ได้ ไม่ใส่ = ใช้ลิงก์รวมของชุดนี้
+ * - ข้ามบรรทัดว่าง และบรรทัดหัวตารางที่ไม่ได้ขึ้นต้นด้วยตัวเลข
+ */
+export function parseVolumeBatch(text: string, maxRows = 300): { rows: BatchRow[]; errors: BatchError[] } {
+  const rows: BatchRow[] = [];
+  const errors: BatchError[] = [];
+  const seen = new Map<number, number>();
+
+  text.split(/\r?\n/).forEach((rawLine, i) => {
+    const line = i + 1;
+    const textLine = rawLine.trim();
+    if (!textLine) return;
+    const { cells, url: source_url } = splitCells(textLine);
+    // หัวตาราง เช่น "เล่ม, วันที่, ราคา" (เฉพาะบรรทัดแรกที่มีข้อมูล)
+    if (rows.length === 0 && errors.length === 0 && !/^\d/.test(cells[0])) return;
+
+    const fail = (message: string) => errors.push({ line, text: textLine, message });
+    const number = Number(cells[0].replace(/^เล่ม\s*/, ""));
+    if (!Number.isInteger(number) || number < 1 || number > 999) return fail("เลขเล่มต้องเป็นตัวเลข 1–999");
+    if (cells.length > 3) return fail("มีเกิน 3 ช่อง (ราคาที่มีจุลภาค เช่น 1,250 ให้พิมพ์ 1250)");
+
+    let release_date: string | null = null;
+    if (cells[1]) {
+      release_date = parseFlexibleDate(cells[1]);
+      if (!release_date) return fail(`อ่านวันที่ "${cells[1]}" ไม่ได้`);
+    }
+
+    let price: number | null = null;
+    if (cells[2]) {
+      price = Number(cells[2].replace(/[฿,\s]|บาท/g, ""));
+      if (!Number.isFinite(price) || price < 0 || price > 100000) return fail(`ราคา "${cells[2]}" ไม่ถูกต้อง`);
+    }
+
+    if (source_url && !isHttpUrl(source_url)) return fail("ลิงก์ไม่ถูกต้อง");
+
+    const dup = seen.get(number);
+    if (dup) return fail(`เล่ม ${number} ซ้ำกับบรรทัดที่ ${dup}`);
+    seen.set(number, line);
+    rows.push({ line, number, release_date, price, source_url });
+  });
+
+  if (rows.length > maxRows) errors.push({ line: 0, text: "", message: `ใส่ได้ครั้งละไม่เกิน ${maxRows} เล่ม` });
+  return { rows, errors };
+}

@@ -5,7 +5,7 @@ import { refresh, revalidatePath } from "next/cache";
 import { getCurrentUser } from "@/lib/auth";
 import { isAdmin } from "@/lib/submissions";
 import { getServerSupabase, isDemoMode } from "@/lib/supabase";
-import { parseNewEdition, parseVolumeSubmission, reader } from "@/lib/validate";
+import { isHttpUrl, parseNewEdition, parseVolumeBatch, parseVolumeSubmission, reader } from "@/lib/validate";
 
 export type FormState = {
   ok: boolean;
@@ -120,5 +120,61 @@ export async function addEdition(_prev: FormState, formData: FormData): Promise<
     slug = data?.slug ?? null;
   }
   revalidatePath("/admin");
-  return { ok: true, message: `เพิ่มแล้ว${slug ? ` ดูได้ที่ /series/${slug}` : ""} ต่อไปส่งข้อมูลเล่มผ่านหน้า "แจ้งข้อมูลเล่ม"` };
+  return { ok: true, message: `เพิ่มแล้ว${slug ? ` ดูได้ที่ /series/${slug}` : ""} ต่อไปใส่ข้อมูลเล่มในช่อง "ใส่ข้อมูลหลายเล่ม" ด้านบน` };
+}
+
+// ---------- แอดมินใส่ข้อมูลหลายเล่มพร้อมกัน ----------
+
+/**
+ * บันทึกหลายเล่มของฉบับไทยเดียวกันในครั้งเดียว (เพิ่มเล่มใหม่ หรืออัปเดตเล่มเดิม)
+ * ช่องที่เว้นว่างของเล่มที่มีอยู่แล้ว จะคงค่าเดิมไว้ ไม่ล้างเป็นค่าว่าง
+ */
+export async function addVolumeBatch(_prev: FormState, formData: FormData): Promise<FormState> {
+  await requireAdmin();
+  const values = valuesOf(formData);
+  const get = reader(formData);
+
+  const editionId = Number(get("editionId"));
+  if (!Number.isInteger(editionId) || editionId <= 0) {
+    return { ok: false, message: "กรุณาเลือกฉบับไทย", errors: { editionId: "กรุณาเลือก" }, values };
+  }
+  const { rows, errors } = parseVolumeBatch(get("lines") ?? "");
+  if (errors.length) return { ok: false, message: `มี ${errors.length} บรรทัดที่ต้องแก้ก่อนบันทึก`, values };
+  if (rows.length === 0) return { ok: false, message: "ยังไม่ได้ใส่ข้อมูลเล่ม", errors: { lines: "ว่าง" }, values };
+
+  // ทุกเล่มต้องมีที่มา: ลิงก์ท้ายบรรทัดของเล่มนั้น หรือลิงก์รวมของชุด
+  const sourceUrl = get("sourceUrl");
+  if (sourceUrl && !isHttpUrl(sourceUrl)) {
+    return { ok: false, message: "ลิงก์รวมไม่ถูกต้อง (ต้องขึ้นต้นด้วย https://)", errors: { sourceUrl: "ลิงก์ไม่ถูกต้อง" }, values };
+  }
+  if (!sourceUrl && rows.some((r) => !r.source_url)) {
+    return { ok: false, message: "มีเล่มที่ยังไม่มีลิงก์ที่มา ใส่ลิงก์ท้ายบรรทัด หรือใส่ลิงก์รวมด้านล่าง", errors: { sourceUrl: "กรุณาใส่ลิงก์" }, values };
+  }
+
+  const supabase = await getServerSupabase();
+  const existing = await supabase.from("volumes").select("number, release_date, price").eq("edition_id", editionId);
+  if (existing.error) {
+    console.error("[addVolumeBatch] read", existing.error.message);
+    return { ok: false, message: "อ่านข้อมูลเล่มเดิมไม่สำเร็จ", values };
+  }
+  const old = new Map(existing.data.map((v) => [v.number, v]));
+  const { error } = await supabase.from("volumes").upsert(
+    rows.map((r) => ({
+      edition_id: editionId,
+      number: r.number,
+      release_date: r.release_date ?? old.get(r.number)?.release_date ?? null,
+      price: r.price ?? old.get(r.number)?.price ?? null,
+      source_url: r.source_url ?? sourceUrl,
+    })),
+    { onConflict: "edition_id,number" },
+  );
+  if (error) {
+    console.error("[addVolumeBatch]", error.code, error.message);
+    return { ok: false, message: "บันทึกไม่สำเร็จ กรุณาลองใหม่", values };
+  }
+
+  const added = rows.filter((r) => !old.has(r.number)).length;
+  revalidatePath("/admin");
+  refresh();
+  return { ok: true, message: `บันทึกแล้ว: เพิ่มใหม่ ${added} เล่ม อัปเดต ${rows.length - added} เล่ม` };
 }

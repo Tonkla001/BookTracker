@@ -1,7 +1,10 @@
 "use client";
 
-import { useActionState, useState } from "react";
-import { addEdition, submitVolume, type FormState } from "@/app/submission-actions";
+import { useActionState, useMemo, useState } from "react";
+import { addEdition, addVolumeBatch, submitVolume, type FormState } from "@/app/submission-actions";
+import { baht, thaiDate } from "@/lib/format";
+import { compressRanges } from "@/lib/shelf";
+import { isHttpUrl, parseVolumeBatch } from "@/lib/validate";
 import { SubmitButton } from "./buttons";
 
 const input =
@@ -232,4 +235,202 @@ export function AddEditionForm({
       <Status state={status.visible} />
     </form>
   );
+}
+
+// ---------- แอดมิน: ใส่ข้อมูลหลายเล่มพร้อมกัน ----------
+
+export interface BatchEditionOption {
+  id: number;
+  label: string;
+  volumes: { number: number; release_date: string | null; price: number | null }[];
+}
+
+const BATCH_EXAMPLE = "1 19-11-2021 275 https://...\n2, 15/03/2567, 245\n3, 15 ธ.ค. 2569, 265";
+
+/**
+ * วางตารางเล่มจาก Google Sheets (หรือพิมพ์เอง บรรทัดละเล่ม) แล้วดูตัวอย่างก่อนบันทึก
+ * ตัวอย่างคำนวณในเบราว์เซอร์ด้วยฟังก์ชันเดียวกับที่เซิร์ฟเวอร์ใช้ตรวจตอนบันทึก
+ */
+export function VolumeBatchForm({ editions, defaultEditionId }: { editions: BatchEditionOption[]; defaultEditionId?: number }) {
+  const [state, action] = useActionState<FormState, FormData>(addVolumeBatch, null);
+  const status = useStatus(state);
+  const [editionId, setEditionId] = useState(
+    defaultEditionId && editions.some((e) => e.id === defaultEditionId) ? String(defaultEditionId) : "",
+  );
+  const [lines, setLines] = useState("");
+  const [sharedUrl, setSharedUrl] = useState("");
+  // บันทึกสำเร็จแล้วล้างช่องข้อมูลเล่ม (เก็บฉบับที่เลือกกับลิงก์ไว้ เผื่อใส่ต่อ)
+  const [handled, setHandled] = useState(state);
+  if (state !== handled) {
+    setHandled(state);
+    if (state?.ok) setLines("");
+  }
+
+  const edition = editions.find((e) => String(e.id) === editionId);
+  const old = useMemo(() => new Map((edition?.volumes ?? []).map((v) => [v.number, v])), [edition]);
+  const parsed = useMemo(() => parseVolumeBatch(lines), [lines]);
+  const err = state?.errors ?? {};
+  const sharedOk = isHttpUrl(sharedUrl.trim());
+  const missingLink = parsed.rows.some((r) => !r.source_url) && !sharedOk;
+  // บอกเหตุผลที่ยังกดบันทึกไม่ได้ (ปุ่มที่กดไม่ได้เฉย ๆ ทำให้งงว่าเกิดอะไรขึ้น)
+  const blocker = !edition
+    ? "เลือกฉบับไทยด้านบนก่อน"
+    : parsed.errors.length
+      ? "แก้บรรทัดที่ขึ้นสีแดงก่อน"
+      : missingLink
+        ? "ใส่ลิงก์ท้ายบรรทัด หรือใส่ลิงก์รวม"
+        : null;
+  const canSave = parsed.rows.length > 0 && !blocker;
+
+  return (
+    <form action={action} onChange={status.hide} className="flex flex-col gap-4">
+      <Field label="ฉบับไทย" name="batchEditionId" error={err.editionId}>
+        <select
+          id="batchEditionId"
+          name="editionId"
+          value={editionId}
+          onChange={(e) => setEditionId(e.target.value)}
+          className={input}
+        >
+          <option value="" disabled>
+            เลือกเรื่อง
+          </option>
+          {editions.map((e) => (
+            <option key={e.id} value={e.id}>
+              {e.label}
+            </option>
+          ))}
+        </select>
+      </Field>
+      {edition && (
+        <p className="-mt-2 text-xs text-slate-400">
+          {edition.volumes.length ? `มีในระบบแล้ว: เล่ม ${compressRanges(edition.volumes.map((x) => x.number))}` : "ยังไม่มีเล่มในระบบ"}
+        </p>
+      )}
+
+      <Field
+        label="ข้อมูลเล่ม (บรรทัดละเล่ม: เล่มที่, วันวางขาย, ราคา, ลิงก์ที่มา)"
+        name="lines"
+        hint="คั่นด้วยเว้นวรรค จุลภาค หรือก๊อปจาก Google Sheets มาวางได้เลย วันที่ใช้ได้ทั้ง 15/03/2567, 2024-03-15 และ 15 มี.ค. 2567 · ช่องที่เว้นว่างของเล่มเดิมจะคงค่าเดิมไว้ · ลิงก์ท้ายบรรทัดไม่ใส่ก็ได้ ถ้าใส่ลิงก์รวมด้านล่าง"
+      >
+        <textarea
+          id="lines"
+          name="lines"
+          rows={6}
+          value={lines}
+          onChange={(e) => setLines(e.target.value)}
+          placeholder={BATCH_EXAMPLE}
+          className={`${input} font-mono text-sm`}
+        />
+      </Field>
+
+      <Field
+        label="ลิงก์รวม"
+        name="batchSourceUrl"
+        hint="ใช้เป็น &quot;ที่มา&quot; ของบรรทัดที่ไม่ได้ใส่ลิงก์เอง ถ้าทุกบรรทัดมีลิงก์แล้วเว้นว่างได้"
+        error={err.sourceUrl}
+      >
+        <input
+          id="batchSourceUrl"
+          name="sourceUrl"
+          type="url"
+          value={sharedUrl}
+          onChange={(e) => setSharedUrl(e.target.value)}
+          placeholder="https://..."
+          aria-invalid={!!err.sourceUrl}
+          className={input}
+        />
+      </Field>
+
+      {parsed.errors.length > 0 && (
+        <ul className="flex flex-col gap-1 rounded-lg bg-red-500/10 p-3 text-sm text-red-300">
+          {parsed.errors.map((e) => (
+            <li key={`${e.line}-${e.message}`}>
+              {e.line > 0 && <span className="font-medium">บรรทัด {e.line}: </span>}
+              {e.message}
+              {e.text && <span className="ml-2 font-mono text-xs text-red-400/70">{e.text}</span>}
+            </li>
+          ))}
+        </ul>
+      )}
+
+      {parsed.rows.length > 0 && (
+        <div className="overflow-x-auto rounded-lg border border-slate-800">
+          <table className="w-full text-sm">
+            <thead className="bg-slate-800/50 text-left text-xs text-slate-400">
+              <tr>
+                <th className="px-3 py-2">เล่ม</th>
+                <th className="px-3 py-2">วันวางขาย</th>
+                <th className="px-3 py-2">ราคา</th>
+                <th className="px-3 py-2">ที่มา</th>
+                <th className="px-3 py-2">ผล</th>
+              </tr>
+            </thead>
+            <tbody>
+              {parsed.rows.map((r) => {
+                const prev = old.get(r.number);
+                const date = r.release_date ?? prev?.release_date ?? null;
+                const price = r.price ?? prev?.price ?? null;
+                const changed = prev && (date !== prev.release_date || price !== prev.price);
+                return (
+                  <tr key={r.number} className="border-t border-slate-800">
+                    <td className="px-3 py-1.5 font-medium">{r.number}</td>
+                    <td className="px-3 py-1.5">
+                      {changed && date !== prev.release_date && (
+                        <span className="mr-2 text-slate-500 line-through">{thaiDate(prev.release_date)}</span>
+                      )}
+                      {thaiDate(date)}
+                    </td>
+                    <td className="px-3 py-1.5">
+                      {changed && price !== prev.price && <span className="mr-2 text-slate-500 line-through">{baht(prev.price)}</span>}
+                      {baht(price)}
+                    </td>
+                    <td className="max-w-48 truncate px-3 py-1.5 text-xs">
+                      {r.source_url ? (
+                        <a href={r.source_url} target="_blank" rel="noreferrer" className="text-sky-400 hover:underline">
+                          {linkLabel(r.source_url)}
+                        </a>
+                      ) : sharedOk ? (
+                        <span className="text-slate-400">ลิงก์รวม</span>
+                      ) : (
+                        <span className="text-red-400">ยังไม่มีลิงก์</span>
+                      )}
+                    </td>
+                    <td className="px-3 py-1.5 text-xs">
+                      {!edition ? (
+                        "-"
+                      ) : !prev ? (
+                        <span className="text-emerald-400">เพิ่มใหม่</span>
+                      ) : changed ? (
+                        <span className="text-amber-300">อัปเดต</span>
+                      ) : (
+                        <span className="text-slate-500">ไม่เปลี่ยน</span>
+                      )}
+                    </td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
+      )}
+
+      <SubmitButton disabled={!canSave} className={primary}>
+        {parsed.rows.length ? `บันทึก ${parsed.rows.length} เล่ม` : "บันทึก"}
+      </SubmitButton>
+      {parsed.rows.length > 0 && blocker && <p className="-mt-2 text-center text-sm text-amber-300">{blocker}</p>}
+      <Status state={status.visible} />
+    </form>
+  );
+}
+
+/** ย่อลิงก์ให้สั้นพอใส่ในตาราง เช่น https://www.phoenixnext.com/ln0327-01.html → phoenixnext.com/ln0327-01.html */
+function linkLabel(url: string): string {
+  try {
+    const u = new URL(url);
+    const last = u.pathname.split("/").filter(Boolean).at(-1);
+    return `${u.hostname.replace(/^www\./, "")}${last ? `/${last}` : ""}`;
+  } catch {
+    return url;
+  }
 }

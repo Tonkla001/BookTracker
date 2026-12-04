@@ -5,10 +5,11 @@ import { connection } from "next/server";
 import { notFound } from "next/navigation";
 import { reviewSubmission } from "@/app/submission-actions";
 import { SubmitButton } from "@/components/buttons";
-import { AddEditionForm } from "@/components/forms";
+import { AddEditionForm, VolumeBatchForm, type BatchEditionOption } from "@/components/forms";
 import { FormatBadge, SubmissionStatusBadge } from "@/components/ui";
 import { getCurrentUser } from "@/lib/auth";
-import { baht, thaiDate } from "@/lib/format";
+import { searchEditions } from "@/lib/data";
+import { baht, formatLabel, thaiDate } from "@/lib/format";
 import {
   getCatalogOptions,
   getPendingSubmissions,
@@ -20,24 +21,33 @@ import {
 // ไม่ตั้งชื่อแท็บเป็น "แอดมิน" เพราะคนที่ไม่ใช่แอดมินจะเห็นหน้า 404 พร้อมชื่อแท็บนี้
 export const metadata: Metadata = { robots: { index: false } };
 
-export default function AdminPage() {
+export default function AdminPage(props: PageProps<"/admin">) {
   return (
     <Suspense fallback={<div className="h-96 animate-pulse rounded-2xl bg-slate-800" />}>
-      <Admin />
+      <Admin searchParams={props.searchParams} />
     </Suspense>
   );
 }
 
-async function Admin() {
+async function Admin({ searchParams }: { searchParams: PageProps<"/admin">["searchParams"] }) {
   await connection();
   // ไม่ใช่แอดมิน = แสดงหน้า 404 เหมือนไม่มีหน้านี้ (ไม่บอกว่ามีหน้าแอดมินอยู่)
   if (!(await isAdmin(await getCurrentUser()))) notFound();
 
-  const [pending, reviewed, catalog] = await Promise.all([
+  const [pending, reviewed, catalog, editions] = await Promise.all([
     getPendingSubmissions(),
     getRecentlyReviewed(),
     getCatalogOptions(),
+    searchEditions(""),
   ]);
+  const { edition } = await searchParams;
+  const batchOptions: BatchEditionOption[] = editions
+    .map((e) => ({
+      id: e.id,
+      label: `${e.series.title_th} · ${formatLabel[e.format]} · ${e.publisher.name}`,
+      volumes: e.volumes.map((v) => ({ number: v.number, release_date: v.release_date, price: v.price ?? null })),
+    }))
+    .sort((a, b) => a.label.localeCompare(b.label, "th"));
 
   return (
     <div className="flex flex-col gap-10">
@@ -59,14 +69,24 @@ async function Admin() {
         )}
       </section>
 
+      <section id="batch">
+        <h2 className="mb-1 text-lg font-semibold">ใส่ข้อมูลหลายเล่ม</h2>
+        <p className="mb-4 text-sm text-slate-400">
+          บันทึกขึ้นเว็บทันทีโดยไม่ต้องผ่านขั้นอนุมัติ ตรวจกับประกาศของสำนักพิมพ์ให้ครบก่อนกดบันทึก
+        </p>
+        <div className="rounded-2xl border border-slate-800 bg-slate-900 p-5">
+          <VolumeBatchForm editions={batchOptions} defaultEditionId={Number(edition) || undefined} />
+        </div>
+      </section>
+
       <section className="grid gap-8 lg:grid-cols-2">
         <div>
           <h2 className="mb-1 text-lg font-semibold">เพิ่มฉบับแปลไทย</h2>
           <p className="mb-4 text-sm text-slate-400">
-            เรื่องที่ยังไม่มีในเว็บ เพิ่มที่นี่ก่อน แล้วค่อยส่งข้อมูลเล่มผ่านหน้า{" "}
-            <Link href="/submit" className="text-blue-400 hover:underline">
-              แจ้งข้อมูลเล่ม
-            </Link>
+            เรื่องที่ยังไม่มีในเว็บ เพิ่มที่นี่ก่อน แล้วค่อยใส่ข้อมูลเล่มในช่อง{" "}
+            <a href="#batch" className="text-blue-400 hover:underline">
+              ใส่ข้อมูลหลายเล่ม
+            </a>
           </p>
           <div className="rounded-2xl border border-slate-800 bg-slate-900 p-5">
             <AddEditionForm series={catalog.series} publishers={catalog.publishers} />

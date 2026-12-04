@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { isHttpUrl, parseNewEdition, parseVolumeSubmission, slugify } from "./validate.ts";
+import { isHttpUrl, parseNewEdition, parseVolumeSubmission, slugify, parseFlexibleDate, parseVolumeBatch } from "./validate.ts";
 
 // เหมือน reader(): ช่องว่างเปล่าถือเป็น null
 const from = (o: Record<string, string>) => (k: string) => o[k]?.trim() || null;
@@ -81,4 +81,76 @@ test("ขาดชื่อไทย สำนักพิมพ์ และป
   const r = parseNewEdition(from({ seriesId: "new", titleEn: "X", publisherId: "new" }));
   assert.equal(r.ok, false);
   if (!r.ok) assert.deepEqual(Object.keys(r.errors).sort(), ["format", "newPublisher", "titleTh"]);
+});
+
+test("parseFlexibleDate อ่านได้ทั้ง ค.ศ. พ.ศ. และชื่อเดือนไทย", () => {
+  assert.equal(parseFlexibleDate("2026-12-15"), "2026-12-15");
+  assert.equal(parseFlexibleDate("15/12/2569"), "2026-12-15");
+  assert.equal(parseFlexibleDate("5-1-2027"), "2027-01-05");
+  assert.equal(parseFlexibleDate("15 ธ.ค. 2569"), "2026-12-15");
+  assert.equal(parseFlexibleDate("3 มีนาคม 2570"), "2027-03-03");
+  assert.equal(parseFlexibleDate("31/02/2569"), null);
+  assert.equal(parseFlexibleDate("ธันวาคม"), null);
+});
+
+test("parseVolumeBatch: วางจาก Google Sheets (แท็บ) พร้อมหัวตาราง", () => {
+  const r = parseVolumeBatch("เล่ม\tวันวางขาย\tราคา\n1\t15/03/2567\t245 บาท\n\n2\t\t\n3\t2026-12-15\t฿1,250");
+  assert.deepEqual(r.errors, []);
+  assert.deepEqual(
+    r.rows.map(({ number, release_date, price }) => [number, release_date, price]),
+    [
+      [1, "2024-03-15", 245],
+      [2, null, null],
+      [3, "2026-12-15", 1250],
+    ],
+  );
+});
+
+test("parseVolumeBatch: คั่นด้วยจุลภาค และบอกบรรทัดที่ผิด", () => {
+  const r = parseVolumeBatch("1, 2026-01-10, 95\n2, 2026-13-01, 95\nx, 2026-01-01\n1, 2026-02-01, 95\n4, 2026-03-01, 1,250");
+  assert.deepEqual(r.rows.map((x) => x.number), [1]);
+  assert.deepEqual(
+    r.errors.map((e) => e.line),
+    [2, 3, 4, 5],
+  );
+  assert.match(r.errors[2].message, /ซ้ำกับบรรทัดที่ 1/);
+});
+
+test("parseVolumeBatch: คั่นด้วยเว้นวรรค (รวมวันที่ที่มีเว้นวรรคในตัว)", () => {
+  const r = parseVolumeBatch("1 19-11-2021 275\n2 15 ธ.ค. 2569\n3 15 ธ.ค. 2569 265\n4  275\n5");
+  assert.deepEqual(r.errors, []);
+  assert.deepEqual(
+    r.rows.map(({ number, release_date, price }) => [number, release_date, price]),
+    [
+      [1, "2021-11-19", 275],
+      [2, "2026-12-15", null],
+      [3, "2026-12-15", 265],
+      [4, null, 275],
+      [5, null, null],
+    ],
+  );
+});
+
+test("parseVolumeBatch: ลิงก์ที่มาท้ายบรรทัด ใส่หรือไม่ใส่ก็ได้", () => {
+  const r = parseVolumeBatch(
+    [
+      "1 19-11-2021 275 https://www.phoenixnext.com/ln0327-01.html",
+      "2, 09-02-2022, 275, https://example.com/a,b",
+      "3\t16-06-2022\t\thttps://example.com/c",
+      "4,,,https://example.com/d",
+      "5 15 ธ.ค. 2569 265 บาท",
+      "6 2026-01-01 99 ftp://x",
+    ].join("\n"),
+  );
+  assert.deepEqual(
+    r.rows.map(({ number, release_date, price, source_url }) => [number, release_date, price, source_url]),
+    [
+      [1, "2021-11-19", 275, "https://www.phoenixnext.com/ln0327-01.html"],
+      [2, "2022-02-09", 275, "https://example.com/a,b"],
+      [3, "2022-06-16", null, "https://example.com/c"],
+      [4, null, null, "https://example.com/d"],
+      [5, "2026-12-15", 265, null],
+    ],
+  );
+  assert.deepEqual(r.errors.map((e) => e.line), [6]);
 });
