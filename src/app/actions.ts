@@ -90,6 +90,17 @@ export async function toggleOwned(formData: FormData) {
   done();
 }
 
+/** ติ๊ก/เอาออกหลายเล่มพร้อมกัน (volumeIds คั่นด้วยจุลภาค) ใช้กับปุ่ม "ซื้อครบทุกเล่ม" ในหน้าต้องซื้อ */
+export async function toggleOwnedMany(formData: FormData) {
+  const user = await requireUser();
+  const ids = String(formData.get("volumeIds") ?? "")
+    .split(",")
+    .map((s) => toId(s));
+  if (ids.length > 200) throw new Error("เลือกได้ครั้งละไม่เกิน 200 เล่ม");
+  await setOwned(user, ids, formData.get("on") === "1");
+  done();
+}
+
 /** ติ๊กทุกเล่มที่วางขายแล้วของฉบับนี้ว่า "มีแล้ว" และติดตามเรื่องนี้ไปด้วย */
 export async function markAllReleasedOwned(formData: FormData) {
   const user = await requireUser();

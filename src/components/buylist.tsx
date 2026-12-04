@@ -1,48 +1,53 @@
 "use client";
 
 import { createContext, use, useMemo, useState, useTransition } from "react";
-import { toggleOwned } from "@/app/actions";
+import { toggleOwnedMany } from "@/app/actions";
 import type { VolumeState } from "@/lib/buylist";
 
-// ---------- ปุ่ม "ซื้อแล้ว" + แถบยกเลิก ----------
+// ---------- ปุ่ม "ซื้อแล้ว" / "ซื้อครบทุกเล่ม" + แถบยกเลิก ----------
 // กดแล้วเล่มจะย้ายเข้าชั้นหนังสือและหายจากรายการทันที เผื่อกดพลาดตอนยืนในร้าน จึงมีแถบให้ยกเลิกได้
 
 interface Ticked {
-  volumeId: number;
+  /** หนึ่งเล่ม หรือหลายเล่มจากปุ่ม "ซื้อครบทุกเล่ม" (ยกเลิกทีเดียวทั้งชุด) */
+  volumeIds: number[];
   label: string;
 }
 
-const BuyContext = createContext<{ tick: (t: Ticked) => void; pending: boolean } | null>(null);
+const BuyContext = createContext<{ tick: (t: Ticked) => void } | null>(null);
 
-function setOwned(volumeId: number, on: boolean) {
+function setOwned(volumeIds: number[], on: boolean) {
   const fd = new FormData();
-  fd.set("volumeId", String(volumeId));
+  fd.set("volumeIds", volumeIds.join(","));
   fd.set("on", on ? "1" : "0");
-  return toggleOwned(fd);
+  return toggleOwnedMany(fd);
 }
+
+const keyOf = (t: Ticked) => t.volumeIds.join(",");
 
 export function BuylistProvider({ children }: { children: React.ReactNode }) {
   const [recent, setRecent] = useState<Ticked[]>([]);
-  const [pending, startTransition] = useTransition();
+  const [, startTransition] = useTransition();
 
   const tick = (t: Ticked) => {
-    setRecent((r) => [t, ...r.filter((x) => x.volumeId !== t.volumeId)].slice(0, 5));
-    startTransition(() => setOwned(t.volumeId, true));
+    const ids = new Set(t.volumeIds);
+    // รายการเก่าที่มีเล่มซ้ำกับชุดใหม่ เอาออกจากแถบ (กันกดยกเลิกแล้วเล่มเดียวกันถูกเอาออกสองรอบ)
+    setRecent((r) => [t, ...r.filter((x) => !x.volumeIds.some((id) => ids.has(id)))].slice(0, 5));
+    startTransition(() => setOwned(t.volumeIds, true));
   };
   const undo = (t: Ticked) => {
-    setRecent((r) => r.filter((x) => x.volumeId !== t.volumeId));
-    startTransition(() => setOwned(t.volumeId, false));
+    setRecent((r) => r.filter((x) => keyOf(x) !== keyOf(t)));
+    startTransition(() => setOwned(t.volumeIds, false));
   };
 
   return (
-    <BuyContext value={{ tick, pending }}>
+    <BuyContext value={{ tick }}>
       {children}
       {recent.length > 0 && (
         <div className="fixed inset-x-0 bottom-0 z-20 border-t border-slate-700 bg-slate-900/95 backdrop-blur">
           <div className="mx-auto flex max-w-6xl flex-wrap items-center gap-2 px-4 py-3 text-sm">
             <span className="text-slate-400">ย้ายเข้าชั้นหนังสือแล้ว:</span>
             {recent.map((t) => (
-              <span key={t.volumeId} className="flex items-center gap-1 rounded-lg bg-emerald-500/15 py-1 pl-2.5 pr-1 text-emerald-300">
+              <span key={keyOf(t)} className="flex items-center gap-1 rounded-lg bg-emerald-500/15 py-1 pl-2.5 pr-1 text-emerald-300">
                 {t.label}
                 <button
                   type="button"
@@ -64,16 +69,35 @@ export function BuylistProvider({ children }: { children: React.ReactNode }) {
   );
 }
 
-export function BuyButton({ volumeId, label, upcoming = false }: { volumeId: number; label: string; upcoming?: boolean }) {
+function useBuy() {
   const ctx = use(BuyContext);
-  if (!ctx) throw new Error("BuyButton ต้องอยู่ใน BuylistProvider");
+  if (!ctx) throw new Error("ปุ่มซื้อต้องอยู่ใน BuylistProvider");
+  return ctx;
+}
+
+export function BuyButton({ volumeId, label, upcoming = false }: { volumeId: number; label: string; upcoming?: boolean }) {
+  const { tick } = useBuy();
   return (
     <button
       type="button"
-      onClick={() => ctx.tick({ volumeId, label })}
+      onClick={() => tick({ volumeIds: [volumeId], label })}
       className="min-h-10 rounded-lg border border-emerald-600/60 px-3 text-sm font-medium text-emerald-300 hover:bg-emerald-500/15 active:bg-emerald-500/25"
     >
       {upcoming ? "จองแล้ว" : "ซื้อแล้ว"}
+    </button>
+  );
+}
+
+/** ปุ่มที่หัวการ์ดของแต่ละเรื่อง: ซื้อ/จองทุกเล่มในการ์ดนั้นด้วยการกดครั้งเดียว */
+export function BuyAllButton({ volumeIds, label, upcoming = false }: { volumeIds: number[]; label: string; upcoming?: boolean }) {
+  const { tick } = useBuy();
+  return (
+    <button
+      type="button"
+      onClick={() => tick({ volumeIds, label })}
+      className="min-h-10 rounded-lg bg-emerald-600 px-3 text-sm font-medium text-white hover:bg-emerald-700 active:bg-emerald-800"
+    >
+      {upcoming ? "จองครบ" : "ซื้อครบ"} {volumeIds.length} เล่ม
     </button>
   );
 }

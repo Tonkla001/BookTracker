@@ -3,7 +3,7 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { connection } from "next/server";
 import { redirect } from "next/navigation";
-import { BuyButton, BuylistProvider, OwnedLookup, type LookupSeries } from "@/components/buylist";
+import { BuyAllButton, BuyButton, BuylistProvider, OwnedLookup, type LookupSeries } from "@/components/buylist";
 import { Cover, FormatBadge } from "@/components/ui";
 import { getCurrentUser } from "@/lib/auth";
 import { buildBuylist, volumeState, type BuyGroup } from "@/lib/buylist";
@@ -128,6 +128,15 @@ function Section({ title, empty, groups, upcoming = false }: { title?: string; e
                   <div className="text-slate-400">{baht(g.subtotal)}</div>
                 </div>
               </div>
+              {g.volumes.length > 1 && (
+                <div className="mt-3 flex justify-end">
+                  <BuyAllButton
+                    volumeIds={g.volumes.map((v) => v.id)}
+                    label={`${g.edition.series.title_th} ${g.volumes.length} เล่ม`}
+                    upcoming={upcoming}
+                  />
+                </div>
+              )}
               <ul className="mt-3 divide-y divide-slate-800 border-t border-slate-800">
                 {g.volumes.map((v) => (
                   <li key={v.id} className="flex items-center gap-3 py-2">
