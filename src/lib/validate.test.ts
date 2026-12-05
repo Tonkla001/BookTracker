@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { isHttpUrl, parseIdList, parseNewEdition, parseVolumeSubmission, slugify, parseFlexibleDate, parseVolumeBatch } from "./validate.ts";
+import { isHttpUrl, parseIdList, safeNextPath, parseNewEdition, parseVolumeSubmission, slugify, parseFlexibleDate, parseVolumeBatch } from "./validate.ts";
 
 // เหมือน reader(): ช่องว่างเปล่าถือเป็น null
 const from = (o: Record<string, string>) => (k: string) => o[k]?.trim() || null;
@@ -160,4 +160,12 @@ test("parseIdList เก็บเฉพาะจำนวนเต็มบว�
   assert.deepEqual(parseIdList(["1", "2", "3", "4"], 2), [1, 2]);
   assert.deepEqual(parseIdList([new Blob(["5"]), "5"]), [5]);
   assert.deepEqual(parseIdList([]), []);
+});
+
+test("safeNextPath รับเฉพาะ path ภายในเว็บ", () => {
+  assert.equal(safeNextPath("/submit?edition=3"), "/submit?edition=3");
+  assert.equal(safeNextPath("/shelf"), "/shelf");
+  for (const bad of ["//evil.com", String.raw`/\evil.com`, "https://evil.com", "shelf", "/login", "/auth/finish", "/a\nb", "", null, 5]) {
+    assert.equal(safeNextPath(bad), null, String(bad));
+  }
 });

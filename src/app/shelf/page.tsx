@@ -29,7 +29,7 @@ async function Shelf({ searchParams }: { searchParams: PageProps<"/shelf">["sear
   const { view } = await searchParams;
   const shelfView = view === "shelf";
   const user = await getCurrentUser();
-  if (!user) redirect("/login");
+  if (!user) redirect("/login?next=%2Fshelf");
   const today = todayInBangkok();
   const library = await getLibrary(user);
 

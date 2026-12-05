@@ -33,7 +33,7 @@ async function SubmitBody({ searchParams }: { searchParams: PageProps<"/submit">
   await connection();
   const { edition } = await searchParams;
   const user = await getCurrentUser();
-  if (!user) redirect("/login");
+  if (!user) redirect(`/login?next=${encodeURIComponent(typeof edition === "string" ? `/submit?edition=${edition}` : "/submit")}`);
 
   if (isDemoMode) {
     return (

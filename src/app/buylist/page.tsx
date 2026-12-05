@@ -35,7 +35,7 @@ export default function BuylistPage(props: PageProps<"/buylist">) {
 async function Buylist({ searchParams }: { searchParams: PageProps<"/buylist">["searchParams"] }) {
   await connection();
   const user = await getCurrentUser();
-  if (!user) redirect("/login");
+  if (!user) redirect("/login?next=%2Fbuylist");
   const { days: daysParam } = await searchParams;
   const days = HORIZONS.includes(Number(daysParam)) ? Number(daysParam) : 30;
 

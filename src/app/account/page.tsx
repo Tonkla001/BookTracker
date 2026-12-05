@@ -23,7 +23,7 @@ export default function AccountPage() {
 async function Account() {
   await connection();
   const user = await getCurrentUser();
-  if (!user) redirect("/login");
+  if (!user) redirect("/login?next=%2Faccount");
   const library = await getLibrary(user);
   const type = user.guest ? "บัญชีทดลอง (ไม่มีอีเมล)" : user.demo ? "โหมดทดลอง (เก็บในเบราว์เซอร์นี้)" : "เข้าสู่ระบบด้วยอีเมล";
 

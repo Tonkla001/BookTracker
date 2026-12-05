@@ -1,0 +1,38 @@
+"use client";
+
+import { useRouter } from "next/navigation";
+import { useEffect } from "react";
+import { safeNextPath } from "@/lib/validate";
+
+const NEXT_KEY = "nextvol:next";
+/** จำหน้าที่จะกลับไปไว้ 1 ชั่วโมง (เท่าอายุลิงก์ในอีเมล) กันพากลับไปหน้าเก่าในการล็อกอินครั้งหลัง ๆ */
+const NEXT_TTL_MS = 60 * 60 * 1000;
+
+/**
+ * อยู่ในหน้า /login
+ * 1) แถบด้านบนอยู่ใน layout ซึ่ง Next.js ไม่ render ใหม่ตอนเปลี่ยนหน้าในเว็บ ถ้า session หมดอายุแล้วถูกพามาหน้านี้
+ *    แถบด้านบนจะยังโชว์อีเมลเหมือนล็อกอินอยู่ จึงสั่ง refresh ให้ตรงกับความจริง
+ * 2) จำหน้าที่ผู้ใช้จะไป (?next=) ไว้ในเบราว์เซอร์ เพราะลิงก์ในอีเมลอาจเปิดในแท็บใหม่ แล้ว /auth/finish จะพากลับไปหน้านั้น
+ */
+export function LoginSync({ next }: { next: string | null }) {
+  const router = useRouter();
+  useEffect(() => {
+    if (next) localStorage.setItem(NEXT_KEY, JSON.stringify({ path: next, at: Date.now() }));
+    if (document.querySelector('header a[href="/account"]')) router.refresh();
+  }, [next, router]);
+  return null;
+}
+
+/** หน้าที่จำไว้ก่อนล็อกอิน (ใช้ครั้งเดียวแล้วลบ) หรือ null */
+export function takeNextPath(): string | null {
+  try {
+    const raw = localStorage.getItem(NEXT_KEY);
+    localStorage.removeItem(NEXT_KEY);
+    if (!raw) return null;
+    const { path, at } = JSON.parse(raw) as { path?: unknown; at?: unknown };
+    if (typeof at !== "number" || Date.now() - at > NEXT_TTL_MS) return null;
+    return safeNextPath(path);
+  } catch {
+    return null;
+  }
+}

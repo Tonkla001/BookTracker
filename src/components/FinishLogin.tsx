@@ -3,6 +3,7 @@
 import { createBrowserClient } from "@supabase/ssr";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
+import { takeNextPath } from "./LoginSync";
 
 /**
  * ลิงก์ในอีเมลพามาที่ /auth/finish#access_token=...&refresh_token=...
@@ -35,8 +36,8 @@ export function FinishLogin() {
     );
     supabase.auth.setSession({ access_token, refresh_token }).then(({ error }) => {
       if (error) return fail(error.message);
-      // โหลดหน้าใหม่ทั้งหน้า ให้เซิร์ฟเวอร์อ่าน cookie ใหม่
-      window.location.replace("/shelf");
+      // โหลดหน้าใหม่ทั้งหน้า ให้เซิร์ฟเวอร์อ่าน cookie ใหม่ และกลับไปหน้าที่ผู้ใช้จะไปก่อนถูกพามาล็อกอิน (ถ้ามี)
+      window.location.replace(takeNextPath() ?? "/shelf");
     });
   }, []);
 

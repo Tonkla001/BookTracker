@@ -5,8 +5,10 @@ import { demoLogin } from "@/app/actions";
 import { SubmitButton } from "@/components/buttons";
 import { GuestButton } from "@/components/GuestButton";
 import { LoginForm } from "@/components/LoginForm";
+import { LoginSync } from "@/components/LoginSync";
 import { getCurrentUser } from "@/lib/auth";
 import { isDemoMode } from "@/lib/supabase";
+import { safeNextPath } from "@/lib/validate";
 
 export default function LoginPage(props: PageProps<"/login">) {
   return (
@@ -23,11 +25,18 @@ export default function LoginPage(props: PageProps<"/login">) {
 }
 
 async function LoginBody({ searchParams }: { searchParams: PageProps<"/login">["searchParams"] }) {
-  if (await getCurrentUser()) redirect("/shelf");
-  const { error, guest } = await searchParams;
+  const { error, guest, next: nextParam } = await searchParams;
+  const next = safeNextPath(nextParam);
+  if (await getCurrentUser()) redirect(next ?? "/shelf");
 
   return (
     <>
+      <LoginSync next={next} />
+      {next && (
+        <p className="rounded-lg bg-amber-500/10 p-3 text-sm text-amber-300">
+          หน้านี้ต้องเข้าสู่ระบบก่อน (หรือการเข้าสู่ระบบครั้งก่อนหมดอายุแล้ว) เข้าสู่ระบบแล้วจะพากลับไปหน้าเดิมให้
+        </p>
+      )}
       {error && <p className="rounded-lg bg-red-500/10 p-3 text-sm text-red-300">ลิงก์หมดอายุหรือใช้ไปแล้ว ลองขอลิงก์ใหม่อีกครั้ง</p>}
       {guest && (
         <p className="rounded-lg bg-red-500/10 p-3 text-sm text-red-300">

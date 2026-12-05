@@ -290,3 +290,14 @@ export function parseIdList(values: unknown[], max = 100): number[] {
   }
   return [...ids];
 }
+
+/**
+ * หน้าที่จะพากลับไปหลังล็อกอิน (?next=) รับเฉพาะ path ภายในเว็บนี้
+ * กันการพาไปเว็บอื่น เช่น "//evil.com" หรือ "https://evil.com" (open redirect)
+ */
+export function safeNextPath(next: unknown): string | null {
+  if (typeof next !== "string" || !next.startsWith("/") || next.startsWith("//") || next.startsWith("/\\")) return null;
+  if (next.length > 300 || /[\u0000-\u001f]/.test(next)) return null;
+  if (next.startsWith("/login") || next.startsWith("/auth/")) return null;
+  return next;
+}
