@@ -129,6 +129,11 @@ export async function getUpcomingVolumes(from: string, days = 60): Promise<Upcom
   return getVolumesBetween(from, addDays(from, days));
 }
 
+/** เล่มที่วางขายไปแล้วใน days วันก่อน today เรียงจากใหม่ไปเก่า */
+export async function getRecentVolumes(today: string, days = 60): Promise<UpcomingVolume[]> {
+  return (await getVolumesBetween(addDays(today, -days), addDays(today, -1))).reverse();
+}
+
 /** เล่มที่วางขายระหว่างวันที่ from ถึง to (รวมทั้งสองวัน) เรียงตามวันวางขาย ใช้ในหน้าแรกและปฏิทิน */
 async function getVolumesBetweenRaw(from: string, to: string): Promise<UpcomingVolume[]> {
 

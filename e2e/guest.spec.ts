@@ -25,7 +25,8 @@ test("บัญชีทดลองเห็นชั้นหนังสื�
 
 test("ติดตามและเลิกติดตามจากหน้าเรื่อง", async ({ page }) => {
   await startGuest(page);
-  await page.goto("/series/apothecary-diaries");
+  // เรื่องที่มีไม่ถึง 3 เล่ม บัญชีทดลองจะไม่ติดตามให้ตั้งแต่แรก (ดู pickGuestSample)
+  await page.goto("/series/frieren");
   const section = page.locator("section").filter({ has: page.getByRole("heading", { level: 2 }) }).first();
 
   await section.getByRole("button", { name: "+ ติดตาม" }).click();

@@ -40,7 +40,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       <body className="flex min-h-full flex-col overflow-x-clip bg-black text-slate-100">
         {usingSampleData && (
           <div className="bg-amber-500/15 px-4 py-1.5 text-center text-xs text-amber-300">
-            กำลังใช้ข้อมูลตัวอย่าง (เรื่องและวันที่ทั้งหมดเป็นข้อมูลสมมติ) ตั้งค่า Supabase ใน .env.local เพื่อใช้ข้อมูลจริง
+            โหมดทดลอง: ใช้ข้อมูลฉบับไทยที่ติดมากับโปรเจกต์ (อัปเดต 5 ธ.ค. 2569) ชั้นหนังสือเก็บในเบราว์เซอร์นี้เท่านั้น ตั้งค่า Supabase ใน .env.local เพื่อใช้ฐานข้อมูล
           </div>
         )}
         <header className="sticky top-0 z-10 border-b border-slate-800 bg-black/80 backdrop-blur">

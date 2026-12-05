@@ -5,8 +5,9 @@ import { GuestButton } from "@/components/GuestButton";
 import { SearchBox } from "@/components/SearchBox";
 import { CardGridSkeleton, CountdownBadge, Cover, EditionCard, FormatBadge } from "@/components/ui";
 import { getCurrentUser } from "@/lib/auth";
-import { getUpcomingVolumes, searchEditions, todayInBangkok } from "@/lib/data";
+import { getRecentVolumes, getUpcomingVolumes, searchEditions, todayInBangkok } from "@/lib/data";
 import { baht, thaiDate } from "@/lib/format";
+import type { UpcomingVolume } from "@/lib/types";
 
 export default function Home() {
   return (
@@ -105,8 +106,19 @@ async function Upcoming() {
   await connection();
   const today = todayInBangkok();
   const volumes = await getUpcomingVolumes(today, 60);
-  if (volumes.length === 0) return <p className="text-slate-400">ยังไม่มีเล่มที่ประกาศวันวางขาย</p>;
+  if (volumes.length > 0) return <VolumeList volumes={volumes} today={today} />;
 
+  // ยังไม่มีเล่มที่ประกาศวัน: แสดงเล่มที่เพิ่งออกแทน หน้าแรกจะได้ไม่ว่าง
+  const recent = (await getRecentVolumes(today, 60)).slice(0, 5);
+  return (
+    <div className="flex flex-col gap-3">
+      <p className="text-slate-400">ยังไม่มีเล่มที่ประกาศวันวางขาย{recent.length > 0 && " ระหว่างนี้มีเล่มที่เพิ่งออก"}</p>
+      {recent.length > 0 && <VolumeList volumes={recent} today={today} />}
+    </div>
+  );
+}
+
+function VolumeList({ volumes, today }: { volumes: UpcomingVolume[]; today: string }) {
   return (
     <ul className="divide-y divide-slate-800 rounded-xl border border-slate-800 bg-slate-900">
       {volumes.map((v) => (
@@ -114,7 +126,11 @@ async function Upcoming() {
           <Link href={`/series/${v.series.slug}`} className="flex items-center gap-4 p-3 transition-colors hover:bg-slate-800">
             <div className="flex w-24 shrink-0 flex-col items-center gap-1 text-center">
               <div className="text-lg font-bold text-blue-400">{thaiDate(v.release_date, false)}</div>
-              <CountdownBadge date={v.release_date} today={today} />
+              {v.release_date && v.release_date < today ? (
+                <span className="whitespace-nowrap rounded-full bg-emerald-500/15 px-2 py-0.5 text-[11px] font-semibold text-emerald-300">ออกแล้ว</span>
+              ) : (
+                <CountdownBadge date={v.release_date} today={today} />
+              )}
             </div>
             <Cover series={v.series} size="sm" />
             <div className="min-w-0 flex-1">

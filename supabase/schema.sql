@@ -1,6 +1,6 @@
 -- ตารางฐานข้อมูลสำหรับ Supabase (PostgreSQL)
 -- วิธีใช้: เปิด Supabase Dashboard > SQL Editor แล้ววางไฟล์นี้ทั้งไฟล์ กด Run
--- จากนั้นรัน seed.sql เพื่อใส่ข้อมูลตัวอย่าง
+-- จากนั้นรัน seed.sql เพื่อใส่ข้อมูลเริ่มต้น
 
 create table publishers (
   id          bigint generated always as identity primary key,
@@ -40,6 +40,7 @@ create table volumes (
   price        numeric(8,2),
   isbn         text,
   cover_url    text,
+  source_url   text,                         -- ลิงก์ประกาศหรือหน้าสินค้าต้นทาง
   unique (edition_id, number)
 );
 
