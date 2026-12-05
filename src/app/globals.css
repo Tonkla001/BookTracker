@@ -102,19 +102,154 @@
 }
 
 /* ---------- ชั้นหนังสือ 3 มิติ ---------- */
-/* โครง: .shelf-stage (มุมมองกล้อง) > .shelf-tilt (เอียงตามเมาส์) > ul > li.book-slot > a.book3d (กล่อง 3 มิติ) */
+/* โครง: .wood (สีไม้) > .shelf-stage (มุมมองกล้อง) > ul.cabinet > li.book-slot > a.book3d (กล่อง 3 มิติ) */
 .shelf-stage {
   perspective: 1600px;
   perspective-origin: 50% 25%;
 }
-.shelf-tilt {
-  transform-style: preserve-3d;
-  transform: rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg));
-  transition: transform 0.4s ease-out;
-}
-.shelf-tilt ul,
+.shelf-stage ul,
 .book-slot {
   transform-style: preserve-3d;
+}
+
+/* สีไม้แต่ละแบบ: กำหนดเป็นตัวแปร แล้ว .cabinet ใช้วาดผนัง แผ่นชั้น และไฟ (--row, --board มาจาก bookshelf.tsx) */
+.wood,
+.wood[data-wood="walnut"] {
+  --wall-1: #2b1a0f;
+  --wall-2: #1f130b;
+  --edge: #a06a3e;
+  --b1: #7a4a28;
+  --b2: #6a3f21;
+  --b3: #74462a;
+  --b4: #5c351b;
+  --b5: #4a2a15;
+  --b6: #2a170b;
+  --frame: #24150b;
+  --light: 255 196 128;
+  --light-a: 0.26;
+  --ghost: 251 191 36;
+}
+.wood[data-wood="oak"] {
+  --wall-1: #8c6a45;
+  --wall-2: #6e5233;
+  --edge: #f0d2a2;
+  --b1: #d3a56d;
+  --b2: #c0905a;
+  --b3: #cb9c66;
+  --b4: #ad7e4b;
+  --b5: #93683b;
+  --b6: #5e4224;
+  --frame: #6b4b2e;
+  --light: 255 220 170;
+  --light-a: 0.3;
+  --ghost: 69 26 3;
+}
+.wood[data-wood="maple"] {
+  --wall-1: #ddd0bb;
+  --wall-2: #c7b79e;
+  --edge: #fbf3e6;
+  --b1: #ecdcc2;
+  --b2: #dfcaa9;
+  --b3: #e6d3b5;
+  --b4: #cfb795;
+  --b5: #bca37e;
+  --b6: #8f7858;
+  --frame: #b09a7b;
+  --light: 255 236 205;
+  --light-a: 0.35;
+  --ghost: 92 40 8;
+}
+.wood[data-wood="cherry"] {
+  --wall-1: #3d1813;
+  --wall-2: #2a0f0c;
+  --edge: #c9664d;
+  --b1: #a84c37;
+  --b2: #8e3b2b;
+  --b3: #9a4330;
+  --b4: #7a3123;
+  --b5: #5e241a;
+  --b6: #2e0f0b;
+  --frame: #2c100c;
+  --light: 255 190 140;
+  --light-a: 0.24;
+  --ghost: 251 191 36;
+}
+.wood[data-wood="ebony"] {
+  --wall-1: #1a1a1a;
+  --wall-2: #0d0d0d;
+  --edge: #6b6b6b;
+  --b1: #3a3a3a;
+  --b2: #2c2c2c;
+  --b3: #333333;
+  --b4: #242424;
+  --b5: #1a1a1a;
+  --b6: #080808;
+  --frame: #0f0f0f;
+  --light: 255 232 200;
+  --light-a: 0.2;
+  --ghost: 251 191 36;
+}
+
+/* วาดซ้ำทุก --row ให้ตรงกับแถวหนังสือที่ขึ้นบรรทัดใหม่เอง (flex-wrap ไม่มี row-gap) layer แรกวาดทับ layer หลัง */
+.cabinet {
+  --top: calc(var(--row) - var(--board));
+  background-color: var(--wall-2);
+  background-image:
+    /* ไฟ LED ซ่อนใต้ชั้นด้านบน */
+    linear-gradient(to bottom, rgb(var(--light) / 0.9), rgb(var(--light) / 0.35) 2px, transparent 3px),
+    /* ขอบบนของแผ่นชั้นที่โดนไฟ */
+    linear-gradient(to bottom, transparent var(--top), var(--edge) var(--top), var(--edge) calc(var(--top) + 1px), transparent calc(var(--top) + 1px)),
+    /* หน้าแผ่นชั้น: ไล่สีพร้อมลายไม้แนวนอน */
+    linear-gradient(to bottom, transparent var(--top), var(--b1) var(--top), var(--b2) calc(var(--top) + 4px), var(--b3) calc(var(--top) + 7px), var(--b4) calc(var(--top) + 11px), var(--b5) calc(var(--row) - 3px), var(--b6) var(--row)),
+    /* เงาโคนหนังสือบนแผ่นชั้น */
+    linear-gradient(to bottom, transparent calc(var(--top) - 18px), rgb(0 0 0 / 0.4) var(--top), transparent var(--top)),
+    /* แสงจาก LED ส่องลงมาเป็นโคนบนผนังหลังตู้ */
+    radial-gradient(ellipse 75% 85% at 50% 0%, rgb(var(--light) / var(--light-a)), rgb(var(--light) / calc(var(--light-a) / 4)) 55%, transparent 80%),
+    /* ลายไม้ของผนังหลัง 3 ชั้น มาจาก data-grain ด้านล่าง */
+    var(--grain-1), var(--grain-2), var(--grain-3),
+    linear-gradient(to bottom, var(--wall-1), var(--wall-2));
+  background-size:
+    100% var(--row), 100% var(--row), 100% var(--row), 100% var(--row), 100% var(--row),
+    var(--grain-1-size), var(--grain-2-size), var(--grain-3-size), 100% var(--row);
+}
+
+/* ลายไม้: แต่ละแบบใช้ได้ถึง 3 layer ที่ไม่ใช้ให้เป็น none ใช้สีดำ/ขาวโปร่งใส จะได้เข้ากับไม้ทุกสี */
+.wood {
+  --seams: linear-gradient(90deg, rgb(0 0 0 / 0.4) 1px, transparent 1px, transparent 50%, rgb(255 255 255 / 0.03) 50%);
+  --fine: repeating-linear-gradient(90deg, rgb(255 255 255 / 0.02) 0 1px, transparent 1px 5px, rgb(0 0 0 / 0.05) 5px 6px, transparent 6px 11px);
+  /* แผ่นไม้ (ค่าเริ่มต้น): แผ่นแนวตั้งกว้าง 180px + เสี้ยนไม้ละเอียด */
+  --grain-1: var(--seams);
+  --grain-1-size: 180px 100%;
+  --grain-2: var(--fine);
+  --grain-2-size: 100% 100%;
+  --grain-3: none;
+  --grain-3-size: 100% 100%;
+}
+/* ระแนง: ไม้ซี่แคบมีร่องเงาระหว่างซี่ */
+.wood[data-grain="slats"] {
+  --grain-1: repeating-linear-gradient(90deg, rgb(0 0 0 / 0.6) 0 3px, rgb(255 255 255 / 0.07) 3px 4px, transparent 4px 22px, rgb(0 0 0 / 0.14) 26px 30px);
+  --grain-1-size: 30px 100%;
+  --grain-2: var(--fine);
+}
+/* ลายภูเขา: วงปีเป็นโค้งซ้อนกันบนแต่ละแผ่น */
+.wood[data-grain="cathedral"] {
+  --grain-2: repeating-radial-gradient(ellipse 70% 90% at 50% 100%, transparent 0 8px, rgb(0 0 0 / 0.2) 8px 10px, transparent 10px 14px, rgb(255 255 255 / 0.05) 14px 15px);
+  --grain-2-size: 180px var(--row);
+  --grain-3: var(--fine);
+}
+/* ไม้มีตา: ตาไม้วงรีสองขนาด วางคนละระยะไม่ให้ซ้ำเป็นตาราง */
+.wood[data-grain="knotty"] {
+  --grain-1: radial-gradient(ellipse 46px 20px at 30% 40%, rgb(20 8 2 / 0.75) 0 4px, rgb(0 0 0 / 0.4) 5px 8px, transparent 9px 12px, rgb(0 0 0 / 0.25) 13px 15px, transparent 16px 21px, rgb(0 0 0 / 0.16) 22px 24px, transparent 25px 31px, rgb(0 0 0 / 0.09) 32px 34px, transparent 35px);
+  --grain-1-size: 260px var(--row);
+  --grain-2: radial-gradient(ellipse 30px 13px at 70% 65%, rgb(20 8 2 / 0.7) 0 3px, rgb(0 0 0 / 0.35) 4px 6px, transparent 7px 10px, rgb(0 0 0 / 0.2) 11px 13px, transparent 14px 19px, rgb(0 0 0 / 0.1) 20px 22px, transparent 23px);
+  --grain-2-size: 410px calc(var(--row) * 2);
+  --grain-3: var(--fine);
+}
+/* เรียบ: ผิวไม้ขัดเงา มีแค่แสงสะท้อนนุ่มๆ */
+.wood[data-grain="smooth"] {
+  --grain-1: linear-gradient(100deg, rgb(255 255 255 / 0.05), transparent 25%, rgb(0 0 0 / 0.1) 55%, transparent 80%, rgb(255 255 255 / 0.03));
+  --grain-1-size: 100% 100%;
+  --grain-2: none;
 }
 
 /* --w = ความหนาสัน, --h = ความสูง, --d = ความกว้างปก (ความลึกของเล่ม) */
@@ -185,14 +320,16 @@
   transform: translate(-50%, 0) translateZ(140px);
 }
 
-/* เล่มที่ยังขาด: โฮโลแกรมโปร่งมีเส้นสแกนวิ่ง */
+/* เล่มที่ยังขาด: โฮโลแกรมโปร่ง ๆ มีเส้นสแกนวิ่ง (สีตามไม้ที่เลือก) */
 .book-ghost {
+  --g: var(--ghost, 251 191 36);
+  color: rgb(var(--g));
   background:
-    repeating-linear-gradient(to bottom, rgb(56 189 248 / 0.16) 0 1px, transparent 1px 4px),
-    linear-gradient(to top, rgb(56 189 248 / 0.18), rgb(56 189 248 / 0.02));
+    repeating-linear-gradient(to bottom, rgb(var(--g) / 0.16) 0 1px, transparent 1px 4px),
+    linear-gradient(to top, rgb(var(--g) / 0.18), rgb(var(--g) / 0.03));
   background-size: 100% 200%, 100% 100%;
   animation: scan 3s linear infinite, flicker 4s ease-in-out infinite;
-  box-shadow: inset 0 0 0 1px rgb(56 189 248 / 0.45), 0 0 14px rgb(56 189 248 / 0.25);
+  box-shadow: inset 0 0 0 1px rgb(var(--g) / 0.6), 0 0 14px rgb(var(--g) / 0.18);
 }
 @keyframes scan {
   to { background-position: 0 100%, 0 0; }
