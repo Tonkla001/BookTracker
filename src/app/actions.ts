@@ -6,6 +6,8 @@ import { refresh, revalidatePath } from "next/cache";
 import { DEMO_USER_COOKIE, getCurrentUser } from "@/lib/auth";
 import { getEditionsByIds, searchEditions, todayInBangkok } from "@/lib/data";
 import { pickGuestSample } from "@/lib/guest";
+import { AccountSetupError, deleteAccount, revokeFeed, rotateFeed } from "@/lib/account";
+import { DELETE_CONFIRM_TEXT } from "@/lib/validate";
 import { clearDemoLibrary, setFollow, setOwned } from "@/lib/library";
 import { createClient } from "@supabase/supabase-js";
 import { getServerSupabase, isDemoMode, supabaseKey, supabaseUrl } from "@/lib/supabase";
@@ -147,4 +149,41 @@ export async function markAllReleasedOwned(formData: FormData) {
   await setOwned(user, released, true);
   await setFollow(user, editionId, true);
   done();
+}
+
+// ---------- บัญชี ----------
+
+export type DeleteState = { message: string } | null;
+
+/** ลบบัญชีและข้อมูลทั้งหมดของผู้ใช้ (เรื่องที่ติดตาม เล่มที่มี ข้อมูลที่เคยแจ้ง ลิงก์ปฏิทิน) กู้คืนไม่ได้ */
+export async function deleteMyAccount(_prev: DeleteState, formData: FormData): Promise<DeleteState> {
+  const user = await requireUser();
+  if (String(formData.get("confirm") ?? "").trim() !== DELETE_CONFIRM_TEXT) {
+    return { message: `พิมพ์คำว่า "${DELETE_CONFIRM_TEXT}" เพื่อยืนยัน` };
+  }
+  try {
+    await deleteAccount(user);
+  } catch (e) {
+    console.error("[deleteMyAccount]", e instanceof Error ? e.message : e);
+    return {
+      message:
+        e instanceof AccountSetupError
+          ? "ระบบลบบัญชียังไม่พร้อม (ผู้ดูแลยังไม่ได้ตั้งค่าฐานข้อมูล) กรุณาติดต่อผู้ดูแลเว็บ"
+          : "ลบบัญชีไม่สำเร็จ กรุณาลองใหม่อีกครั้ง",
+    };
+  }
+  redirect("/account/deleted");
+}
+
+/** สร้างลิงก์ปฏิทินส่วนตัวใหม่ (ลิงก์เก่าใช้ไม่ได้อีก) */
+export async function createCalendarFeed() {
+  const user = await requireUser();
+  await rotateFeed(user);
+  refresh();
+}
+
+export async function revokeCalendarFeed() {
+  const user = await requireUser();
+  await revokeFeed(user);
+  refresh();
 }

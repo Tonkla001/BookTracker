@@ -1,4 +1,4 @@
-# ตรวจโค้ดทุกครั้งที่ push หรือเปิด pull request: lint, เช็ก type, รันเทสต์ และลอง build
+# ตรวจโค้ดทุกครั้งที่ push หรือเปิด pull request: lint, เช็ก type, รันเทสต์ ลอง build แล้วเปิดเว็บจริงด้วยเทสต์ e2e
 # ตอน build ไม่ได้ใส่คีย์ Supabase จึงใช้ข้อมูลตัวอย่าง (โหมดทดลอง)
 name: CI
 
@@ -23,3 +23,13 @@ jobs:
       - run: npx next typegen && npx tsc --noEmit
       - run: npm test
       - run: npm run build
+
+      # เทสต์ end-to-end: เปิดเว็บที่ build แล้วใน Chromium กดใช้งานแบบผู้ใช้จริง
+      - run: npx playwright install --with-deps chromium
+      - run: npm run test:e2e
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: playwright-report
+          path: playwright-report
+          retention-days: 7

@@ -126,21 +126,26 @@ function EditionSection({
         <h2 className="text-lg font-bold">{edition.publisher.name}</h2>
         <span className="text-sm text-slate-400">· {statusLabel[edition.status]}</span>
         <StalledBadge edition={edition} today={today} />
-        <div className="ml-auto flex items-center gap-2">
+        {/* มือถือ: ปุ่มลงมาเป็นแถวเต็มความกว้าง ปุ่มหลักยืดเท่ากัน และใช้ข้อความสั้นลงไม่ให้ตัดบรรทัด */}
+        <div className="flex w-full items-center gap-2 whitespace-nowrap sm:ml-auto sm:w-auto">
           <Link
             href={`/submit?edition=${edition.id}`}
-            className="rounded-lg px-3 py-1.5 text-sm text-slate-400 hover:bg-slate-800 hover:text-slate-100"
+            className="rounded-lg px-2 py-1.5 text-sm text-slate-400 hover:bg-slate-800 hover:text-slate-100 sm:px-3"
             title="สำนักพิมพ์ประกาศเล่มใหม่หรือเลื่อนวัน? แจ้งได้ที่นี่"
           >
-            แจ้งข้อมูลเล่ม
+            แจ้งข้อมูล<span className="hidden sm:inline">เล่ม</span>
           </Link>
           {library ? (
             <>
               {ownedReleased < released && (
-                <ActionForm action={markAllReleasedOwned} message={`ย้าย ${released - ownedReleased} เล่มเข้าชั้นหนังสือแล้ว`}>
+                <ActionForm
+                  action={markAllReleasedOwned}
+                  message={`ย้าย ${released - ownedReleased} เล่มเข้าชั้นหนังสือแล้ว`}
+                  className="flex-1 sm:flex-none"
+                >
                   <input type="hidden" name="editionId" value={edition.id} />
-                  <SubmitButton className="rounded-lg border border-slate-700 px-3 py-1.5 text-sm hover:bg-slate-800">
-                    มีครบทุกเล่มที่ออกแล้ว
+                  <SubmitButton className="w-full rounded-lg border border-slate-700 px-3 py-1.5 text-sm hover:bg-slate-800">
+                    มีครบ<span className="hidden sm:inline">ทุกเล่มที่ออก</span>แล้ว
                   </SubmitButton>
                 </ActionForm>
               )}
@@ -148,11 +153,12 @@ function EditionSection({
                 action={toggleFollow}
                 message={following ? "เลิกติดตามแล้ว" : "ติดตามแล้ว ดูได้ที่หน้าชั้นหนังสือ"}
                 tone={following ? "info" : "success"}
+                className="flex-1 sm:flex-none"
               >
                 <input type="hidden" name="editionId" value={edition.id} />
                 <input type="hidden" name="on" value={following ? "0" : "1"} />
                 <SubmitButton
-                  className={`rounded-lg px-3 py-1.5 text-sm font-medium ${
+                  className={`w-full rounded-lg px-3 py-1.5 text-sm font-medium ${
                     following ? "bg-blue-500/15 text-blue-300 hover:bg-blue-500/25" : "bg-blue-600 text-white hover:bg-blue-700"
                   }`}
                 >
@@ -161,18 +167,25 @@ function EditionSection({
               </ActionForm>
             </>
           ) : (
-            <Link href="/login" className="rounded-lg bg-blue-600 px-3 py-1.5 text-sm font-medium text-white hover:bg-blue-700">
+            <Link
+              href="/login"
+              className="flex-1 rounded-lg bg-blue-600 px-3 py-1.5 text-center text-sm font-medium text-white hover:bg-blue-700 sm:flex-none"
+            >
               + ติดตาม
             </Link>
           )}
         </div>
       </div>
 
-      <div className="mb-4 grid gap-3 text-sm sm:grid-cols-3">
-        <Stat label="ไทยออกถึง" value={latest ? `เล่ม ${latest}${library ? ` (คุณมี ${ownedCount} เล่ม)` : ""}` : "ยังไม่ออก"} />
+      <div className="mb-4 grid grid-cols-3 gap-2 text-sm sm:gap-3">
+        <Stat
+          label="ไทยออกถึง"
+          value={latest ? `เล่ม ${latest}` : "ยังไม่ออก"}
+          sub={latest && library ? `คุณมี ${ownedCount} เล่ม` : undefined}
+        />
         <Stat label="ออกเฉลี่ยทุก" value={stalled.averageGapDays ? `${stalled.averageGapDays} วัน` : "-"} />
         <Stat
-          label="เล่มถัดไปควรออกราว"
+          label="เล่มถัดไปน่าจะออก"
           value={edition.status === "ongoing" && stalled.expectedNext ? thaiDate(stalled.expectedNext) : "-"}
         />
       </div>
@@ -202,7 +215,7 @@ function EditionSection({
       <table className="w-full text-sm">
         <thead className="text-left text-slate-400">
           <tr className="border-b border-slate-800">
-            <th className="py-2 font-normal">เล่ม</th>
+            <th className="whitespace-nowrap py-2 pr-4 font-normal">เล่ม</th>
             <th className="py-2 font-normal">วันวางขาย</th>
             <th className="py-2 text-right font-normal">ราคา</th>
             {library && <th className="w-24 py-2 text-right font-normal">ของฉัน</th>}
@@ -213,10 +226,10 @@ function EditionSection({
             const upcoming = !v.release_date || v.release_date > today;
             return (
               <tr key={v.id} className={`border-b border-slate-800/60 transition-colors hover:bg-white/[0.03] ${upcoming ? "text-blue-400" : ""}`}>
-                <td className="py-2">เล่ม {v.number}</td>
+                <td className="whitespace-nowrap py-2 pr-4">เล่ม {v.number}</td>
                 <td className="py-2">
                   {thaiDate(v.release_date)}
-                  {upcoming && <span className="ml-2 rounded bg-blue-500/15 px-1.5 text-xs">เร็ว ๆ นี้</span>}
+                  {upcoming && <span className="ml-2 inline-block whitespace-nowrap rounded bg-blue-500/15 px-1.5 text-xs">เร็ว ๆ นี้</span>}
                   {v.source_url && (
                     <a
                       href={v.source_url}
@@ -229,7 +242,7 @@ function EditionSection({
                     </a>
                   )}
                 </td>
-                <td className="py-2 text-right">{baht(v.price)}</td>
+                <td className="whitespace-nowrap py-2 pl-2 text-right">{baht(v.price)}</td>
                 {library && (
                   <td className="py-2 text-right">
                     {!upcoming && <OwnedToggle volumeId={v.id} owned={library.owned.has(v.id)} />}
@@ -244,11 +257,12 @@ function EditionSection({
   );
 }
 
-function Stat({ label, value }: { label: string; value: string }) {
+function Stat({ label, value, sub }: { label: string; value: string; sub?: string }) {
   return (
-    <div className="rounded-lg bg-slate-800/50 p-3">
-      <div className="text-xs text-slate-400">{label}</div>
-      <div className="font-semibold">{value}</div>
+    <div className="rounded-lg bg-slate-800/50 p-2.5 sm:p-3">
+      <div className="text-[11px] leading-snug text-slate-400 sm:text-xs">{label}</div>
+      <div className="font-semibold leading-snug">{value}</div>
+      {sub && <div className="text-[11px] text-slate-400 sm:text-xs">{sub}</div>}
     </div>
   );
 }

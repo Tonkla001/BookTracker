@@ -65,7 +65,10 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
             </Link>
           </p>
           <p className="text-slate-500">
-            NextVol ไม่ใช่เว็บไซต์ทางการของสำนักพิมพ์ใด ๆ วันวางขายและราคาอาจเปลี่ยนแปลงได้ โปรดตรวจสอบกับประกาศต้นทาง
+            NextVol ไม่ใช่เว็บไซต์ทางการของสำนักพิมพ์ใด ๆ วันวางขายและราคาอาจเปลี่ยนแปลงได้ โปรดตรวจสอบกับประกาศต้นทาง ·{" "}
+            <Link href="/privacy" className="hover:text-slate-300 hover:underline">
+              นโยบายความเป็นส่วนตัว
+            </Link>
           </p>
         </footer>
         {/* เว้นที่ให้แถบเมนูล่างบนมือถือ */}

@@ -1,6 +1,13 @@
 import Link from "next/link";
 import { Suspense } from "react";
+import { headers } from "next/headers";
 import { connection } from "next/server";
+import { createCalendarFeed, revokeCalendarFeed } from "@/app/actions";
+import { CopyField } from "@/components/account";
+import { SubmitButton } from "@/components/buttons";
+import { ActionForm } from "@/components/toast";
+import { getFeed } from "@/lib/account";
+import type { CurrentUser } from "@/lib/auth";
 import { CountdownBadge, Cover, FormatBadge } from "@/components/ui";
 import { getCurrentUser } from "@/lib/auth";
 import { monthGrid, monthKey, monthRange, parseMonth, shiftMonth, thaiMonthName, type Month } from "@/lib/calendar";
@@ -153,7 +160,99 @@ async function Calendar({ searchParams }: { searchParams: PageProps<"/calendar">
           </ul>
         )}
       </div>
+
+      <CalendarSync user={user} />
     </div>
+  );
+}
+
+/** เอาวันวางขายของเรื่องที่ติดตามไปไว้ในแอปปฏิทินของผู้ใช้: ดาวน์โหลดครั้งเดียว หรือสมัครรับลิงก์ที่อัปเดตเอง */
+async function CalendarSync({ user }: { user: CurrentUser | null }) {
+  const box = "scroll-mt-20 rounded-2xl border border-slate-800 bg-slate-900 p-5";
+  if (!user) {
+    return (
+      <section id="sync" className={box}>
+        <h2 className="font-semibold">เพิ่มวันวางขายลงปฏิทินของคุณ</h2>
+        <p className="mt-1 text-sm text-slate-400">
+          <Link href="/login" className="text-blue-400 hover:underline">
+            เข้าสู่ระบบ
+          </Link>{" "}
+          แล้วติดตามเรื่องที่ชอบ จะเอาวันวางขายไปไว้ใน Google Calendar หรือปฏิทินในมือถือได้
+        </p>
+      </section>
+    );
+  }
+
+  const feed = await getFeed(user);
+  const h = await headers();
+  const host = h.get("x-forwarded-host") ?? h.get("host") ?? "localhost";
+  const proto = h.get("x-forwarded-proto") ?? (host.startsWith("localhost") ? "http" : "https");
+  const feedUrl = feed.status === "ready" ? `${proto}://${host}/calendar/feed/${feed.token}.ics` : null;
+
+  return (
+    <section id="sync" className={box}>
+      <h2 className="font-semibold">เพิ่มวันวางขายลงปฏิทินของคุณ</h2>
+      <p className="mt-1 text-sm text-slate-400">เฉพาะเรื่องที่ติดตาม (เล่มที่ออกในช่วง 2 เดือนที่ผ่านมาและเล่มที่กำลังจะออก) เป็นกิจกรรมทั้งวัน</p>
+
+      <div className="mt-4 grid gap-4 md:grid-cols-2">
+        <div className="flex flex-col gap-2 rounded-xl bg-slate-800/40 p-4">
+          <h3 className="text-sm font-semibold">สมัครรับ (อัปเดตเอง)</h3>
+          {feed.status === "demo" && <p className="text-sm text-slate-400">ใช้ได้เมื่อตั้งค่า Supabase แล้ว (โหมดทดลองใช้ได้แค่ดาวน์โหลด)</p>}
+          {feed.status === "setup" && <p className="text-sm text-slate-400">ยังไม่พร้อมใช้งาน ผู้ดูแลต้องรัน supabase/account.sql ก่อน</p>}
+          {feed.status === "none" && (
+            <>
+              <p className="text-sm text-slate-400">ได้ลิงก์ส่วนตัวไปวางในแอปปฏิทิน เล่มใหม่หรือวันที่เลื่อนจะอัปเดตตามเอง</p>
+              <ActionForm action={createCalendarFeed} message="สร้างลิงก์ปฏิทินแล้ว">
+                <SubmitButton className="rounded-lg bg-blue-600 px-3 py-2 text-sm font-medium text-white hover:bg-blue-700">
+                  สร้างลิงก์ปฏิทิน
+                </SubmitButton>
+              </ActionForm>
+            </>
+          )}
+          {feedUrl && (
+            <>
+              <CopyField value={feedUrl} label="ลิงก์ปฏิทินส่วนตัว" />
+              <div className="flex flex-wrap gap-2 text-sm">
+                <a
+                  href={`https://calendar.google.com/calendar/r?cid=${encodeURIComponent(feedUrl.replace(/^https?:/, "webcal:"))}`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="rounded-lg border border-slate-700 px-3 py-1.5 hover:bg-slate-800"
+                >
+                  เพิ่มใน Google Calendar
+                </a>
+                <a href={feedUrl.replace(/^https?:/, "webcal:")} className="rounded-lg border border-slate-700 px-3 py-1.5 hover:bg-slate-800">
+                  เปิดในแอปปฏิทิน
+                </a>
+              </div>
+              <p className="text-xs text-slate-500">
+                ใครได้ลิงก์นี้ไปจะเห็นวันวางขายของเรื่องที่คุณติดตาม (ไม่เห็นอีเมล) ถ้าเผลอแชร์ไป กดสร้างใหม่แล้วลิงก์เก่าจะใช้ไม่ได้ทันที
+              </p>
+              <div className="flex gap-3 text-xs">
+                <ActionForm action={createCalendarFeed} message="สร้างลิงก์ใหม่แล้ว ลิงก์เก่าใช้ไม่ได้อีก" tone="info">
+                  <SubmitButton className="text-slate-400 underline hover:text-slate-200">สร้างลิงก์ใหม่</SubmitButton>
+                </ActionForm>
+                <ActionForm action={revokeCalendarFeed} message="ยกเลิกลิงก์ปฏิทินแล้ว" tone="info">
+                  <SubmitButton className="text-slate-400 underline hover:text-red-300">ยกเลิกลิงก์</SubmitButton>
+                </ActionForm>
+              </div>
+            </>
+          )}
+        </div>
+
+        <div className="flex flex-col gap-2 rounded-xl bg-slate-800/40 p-4">
+          <h3 className="text-sm font-semibold">ดาวน์โหลดไฟล์ .ics</h3>
+          <p className="text-sm text-slate-400">นำเข้าครั้งเดียว ถ้ามีเล่มใหม่ต้องดาวน์โหลดใหม่เอง</p>
+          <a
+            href="/calendar/ics"
+            download
+            className="self-start rounded-lg border border-slate-700 px-3 py-2 text-sm hover:bg-slate-800"
+          >
+            ดาวน์โหลด nextvol.ics
+          </a>
+        </div>
+      </div>
+    </section>
   );
 }
 

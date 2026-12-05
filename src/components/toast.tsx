@@ -60,15 +60,18 @@ export function ActionForm({
   action,
   message,
   tone = "success",
+  className,
   children,
 }: {
   action: (formData: FormData) => Promise<void>;
   message: string;
   tone?: Tone;
+  className?: string;
   children: React.ReactNode;
 }) {
   return (
     <form
+      className={className}
       action={async (formData) => {
         await action(formData);
         toast(message, tone);

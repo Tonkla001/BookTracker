@@ -9,6 +9,7 @@
     "lint": "eslint",
     "seed:generate": "node scripts/generate-seed.mts",
     "test": "node --test src/**/*.test.ts",
+    "test:e2e": "playwright test",
     "check:supabase": "node --env-file-if-exists=.env.local scripts/check-supabase.mts"
   },
   "dependencies": {
@@ -19,6 +20,7 @@
     "react-dom": "19.3.1"
   },
   "devDependencies": {
+    "@playwright/test": "^1.65.2",
     "@tailwindcss/turbopack": "4.3.3",
     "@types/node": "^20",
     "@types/react": "^19",

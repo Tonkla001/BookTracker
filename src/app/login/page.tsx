@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { Suspense } from "react";
 import { redirect } from "next/navigation";
 import { demoLogin } from "@/app/actions";
@@ -60,6 +61,13 @@ async function LoginBody({ searchParams }: { searchParams: PageProps<"/login">["
       ) : (
         <LoginForm />
       )}
+
+      <p className="text-center text-xs text-slate-500">
+        เราเก็บแค่อีเมลกับรายการหนังสือของคุณ ไม่มีโฆษณา ·{" "}
+        <Link href="/privacy" className="text-slate-400 underline hover:text-slate-200">
+          นโยบายความเป็นส่วนตัว
+        </Link>
+      </p>
     </>
   );
 }

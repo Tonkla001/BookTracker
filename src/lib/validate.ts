@@ -272,3 +272,6 @@ export function parseVolumeBatch(text: string, maxRows = 300): { rows: BatchRow[
   if (rows.length > maxRows) errors.push({ line: 0, text: "", message: `ใส่ได้ครั้งละไม่เกิน ${maxRows} เล่ม` });
   return { rows, errors };
 }
+
+/** ข้อความที่ต้องพิมพ์ยืนยันก่อนลบบัญชี (กันกดพลาด) ใช้ทั้งในฟอร์มและ server action */
+export const DELETE_CONFIRM_TEXT = "ลบบัญชี";

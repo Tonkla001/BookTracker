@@ -21,7 +21,10 @@ export async function UserMenu() {
           แอดมิน
         </Link>
       )}
-      <span className="hidden text-slate-400 sm:inline">{user.email}</span>
+      <Link href="/account" className="text-slate-400 hover:text-slate-100" title="บัญชีของฉัน">
+        <span className="hidden max-w-48 truncate align-bottom sm:inline-block">{user.email}</span>
+        <span className="sm:hidden">บัญชี</span>
+      </Link>
       <form action={logout}>
         <SubmitButton className="text-slate-400 hover:text-slate-100">ออกจากระบบ</SubmitButton>
       </form>
