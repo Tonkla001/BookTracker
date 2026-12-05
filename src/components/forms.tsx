@@ -424,7 +424,7 @@ export function VolumeBatchForm({ editions, defaultEditionId }: { editions: Batc
   );
 }
 
-/** ย่อลิงก์ให้สั้นพอใส่ในตาราง เช่น https://www.phoenixnext.com/ln0327-01.html → phoenixnext.com/ln0327-01.html */
+/** ย่อลิงก์ให้สั้นพอใส่ในตาราง เช่น https://www.example.com/books/vol-1 → example.com/books/vol-1 */
 function linkLabel(url: string): string {
   try {
     const u = new URL(url);

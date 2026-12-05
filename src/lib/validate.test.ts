@@ -134,7 +134,7 @@ test("parseVolumeBatch: คั่นด้วยเว้นวรรค (รว
 test("parseVolumeBatch: ลิงก์ที่มาท้ายบรรทัด ใส่หรือไม่ใส่ก็ได้", () => {
   const r = parseVolumeBatch(
     [
-      "1 19-11-2021 275 https://www.phoenixnext.com/ln0327-01.html",
+      "1 19-11-2021 275 https://example.com/vol-1",
       "2, 09-02-2022, 275, https://example.com/a,b",
       "3\t16-06-2022\t\thttps://example.com/c",
       "4,,,https://example.com/d",
@@ -145,7 +145,7 @@ test("parseVolumeBatch: ลิงก์ที่มาท้ายบรรท�
   assert.deepEqual(
     r.rows.map(({ number, release_date, price, source_url }) => [number, release_date, price, source_url]),
     [
-      [1, "2021-11-19", 275, "https://www.phoenixnext.com/ln0327-01.html"],
+      [1, "2021-11-19", 275, "https://example.com/vol-1"],
       [2, "2022-02-09", 275, "https://example.com/a,b"],
       [3, "2022-06-16", null, "https://example.com/c"],
       [4, null, null, "https://example.com/d"],
