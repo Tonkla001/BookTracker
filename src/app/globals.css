@@ -100,3 +100,106 @@
     transition: none !important;
   }
 }
+
+/* ---------- ชั้นหนังสือ 3 มิติ ---------- */
+/* โครง: .shelf-stage (มุมมองกล้อง) > .shelf-tilt (เอียงตามเมาส์) > ul > li.book-slot > a.book3d (กล่อง 3 มิติ) */
+.shelf-stage {
+  perspective: 1600px;
+  perspective-origin: 50% 25%;
+}
+.shelf-tilt {
+  transform-style: preserve-3d;
+  transform: rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg));
+  transition: transform 0.4s ease-out;
+}
+.shelf-tilt ul,
+.book-slot {
+  transform-style: preserve-3d;
+}
+
+/* --w = ความหนาสัน, --h = ความสูง, --d = ความกว้างปก (ความลึกของเล่ม) */
+.book3d {
+  position: relative;
+  display: block;
+  width: var(--w);
+  height: var(--h);
+  transform-style: preserve-3d;
+  transform-origin: 50% 50% calc(var(--d) / -2);
+  transition: transform 0.55s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.book3d > * {
+  position: absolute;
+  backface-visibility: hidden;
+}
+/* สันหนังสือ (หันหาคนดู) */
+.book3d > .spine {
+  inset: 0;
+}
+/* ปกหน้า: อยู่ด้านขวาของสัน ยื่นเข้าไปด้านหลัง */
+.book3d > .front {
+  top: 0;
+  left: 100%;
+  width: var(--d);
+  height: 100%;
+  transform-origin: left center;
+  transform: rotateY(90deg);
+  overflow: hidden;
+}
+/* ปกหลัง: ด้านซ้ายของสัน */
+.book3d > .back {
+  top: 0;
+  left: 0;
+  width: var(--d);
+  height: 100%;
+  transform-origin: left center;
+  transform: translateZ(calc(var(--d) * -1)) rotateY(-90deg);
+}
+/* ขอบกระดาษด้านบน */
+.book3d > .pages {
+  top: 0;
+  left: 0;
+  width: var(--w);
+  height: var(--d);
+  transform-origin: top center;
+  transform: translateZ(calc(var(--d) * -1)) rotateX(90deg);
+  background: repeating-linear-gradient(to bottom, #f1f5f9 0 2px, #cbd5e1 2px 3px);
+}
+/* ชี้หรือกด Tab: ดึงเล่มออกมาแล้วหมุนโชว์ปก */
+.book-slot:hover,
+.book-slot:focus-within {
+  z-index: 10;
+}
+.book-slot:hover .book3d,
+.book3d:focus-visible {
+  transform: translateZ(90px) translateX(calc(var(--d) * -0.35)) rotateY(-72deg);
+  outline: none;
+}
+.book-slot .hud {
+  opacity: 0;
+  transform: translate(-50%, 6px) translateZ(140px);
+  transition: opacity 0.25s ease, transform 0.25s ease;
+}
+.book-slot:hover .hud,
+.book-slot:focus-within .hud {
+  opacity: 1;
+  transform: translate(-50%, 0) translateZ(140px);
+}
+
+/* เล่มที่ยังขาด: โฮโลแกรมโปร่งมีเส้นสแกนวิ่ง */
+.book-ghost {
+  background:
+    repeating-linear-gradient(to bottom, rgb(56 189 248 / 0.16) 0 1px, transparent 1px 4px),
+    linear-gradient(to top, rgb(56 189 248 / 0.18), rgb(56 189 248 / 0.02));
+  background-size: 100% 200%, 100% 100%;
+  animation: scan 3s linear infinite, flicker 4s ease-in-out infinite;
+  box-shadow: inset 0 0 0 1px rgb(56 189 248 / 0.45), 0 0 14px rgb(56 189 248 / 0.25);
+}
+@keyframes scan {
+  to { background-position: 0 100%, 0 0; }
+}
+@keyframes flicker {
+  0%, 100% { opacity: 0.75; }
+  47% { opacity: 0.75; }
+  50% { opacity: 0.35; }
+  53% { opacity: 0.8; }
+}
