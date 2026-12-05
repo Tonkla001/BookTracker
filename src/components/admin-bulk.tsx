@@ -1,7 +1,7 @@
 "use client";
 
 import { useActionState, useEffect, useRef, useState } from "react";
-import { reviewSubmissions, type FormState } from "@/app/submission-actions";
+import { reviewSubmission, reviewSubmissions, type FormState } from "@/app/submission-actions";
 import { SubmitButton } from "./buttons";
 
 /** id ของฟอร์มตรวจหลายรายการ ช่องติ๊กในแต่ละการ์ดผูกกับฟอร์มนี้ด้วย attribute form= (การ์ดมีฟอร์มของตัวเองซ้อนกันไม่ได้) */
@@ -95,6 +95,34 @@ export function BulkReviewBar({ total }: { total: number }) {
       </SubmitButton>
       {state && (
         <p role="status" className={`w-full text-sm ${state.ok ? "text-emerald-300" : "text-red-300"}`}>
+          {state.message}
+        </p>
+      )}
+    </form>
+  );
+}
+
+/** ปุ่มอนุมัติ/ไม่อนุมัติของคำขอเดียว ถ้าบันทึกไม่สำเร็จจะบอกสาเหตุในการ์ด ไม่ทำให้ทั้งหน้าพัง */
+export function ReviewForm({ id }: { id: number }) {
+  const [state, action] = useActionState<FormState, FormData>(reviewSubmission, null);
+  return (
+    <form action={action} className="mt-3 flex flex-wrap items-center gap-2">
+      <input type="hidden" name="id" value={id} />
+      <input
+        name="note"
+        placeholder="ข้อความถึงผู้ส่ง (ถ้ามี)"
+        aria-label="ข้อความถึงผู้ส่ง"
+        maxLength={500}
+        className="min-w-48 flex-1 rounded-lg border border-slate-700 bg-slate-950 px-3 py-1.5 text-sm outline-none focus:border-blue-500"
+      />
+      <SubmitButton name="decision" value="approve" className="rounded-lg bg-emerald-700 px-4 py-1.5 text-sm font-medium text-white hover:bg-emerald-800">
+        อนุมัติ
+      </SubmitButton>
+      <SubmitButton name="decision" value="reject" className="rounded-lg border border-slate-700 px-4 py-1.5 text-sm hover:bg-slate-800">
+        ไม่อนุมัติ
+      </SubmitButton>
+      {state && !state.ok && (
+        <p role="alert" className="w-full rounded-lg bg-red-500/10 p-2 text-sm text-red-300">
           {state.message}
         </p>
       )}

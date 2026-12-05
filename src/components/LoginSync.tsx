@@ -1,7 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useEffect } from "react";
+import { useEffect, useRef } from "react";
 import { safeNextPath } from "@/lib/validate";
 
 const NEXT_KEY = "nextvol:next";
@@ -16,10 +16,17 @@ const NEXT_TTL_MS = 60 * 60 * 1000;
  */
 export function LoginSync({ next }: { next: string | null }) {
   const router = useRouter();
+  const checked = useRef(false);
   useEffect(() => {
     if (next) localStorage.setItem(NEXT_KEY, JSON.stringify({ path: next, at: Date.now() }));
+  }, [next]);
+  // ตรวจครั้งเดียวตอนเปิดหน้านี้เท่านั้น: ถ้าตรวจซ้ำหลังกด "ลองใช้เลย" (แถบด้านบนเพิ่งเปลี่ยนเป็นล็อกอินแล้ว)
+  // จะสั่ง refresh ซ้อนกับการเปลี่ยนหน้าครั้งถัดไป ทำให้คลิกของผู้ใช้หายได้
+  useEffect(() => {
+    if (checked.current) return;
+    checked.current = true;
     if (document.querySelector('header a[href="/account"]')) router.refresh();
-  }, [next, router]);
+  }, [router]);
   return null;
 }
 

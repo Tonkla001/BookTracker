@@ -27,10 +27,14 @@ async function requireUser() {
   return user;
 }
 
-async function requireAdmin() {
+/**
+ * ตรวจสิทธิ์แอดมิน คืนข้อความผิดพลาดแทนการ throw
+ * (throw ใน Server Action ทำให้ทั้งหน้ากลายเป็นหน้า error ผู้ใช้ไม่รู้ว่าเกิดอะไรขึ้น)
+ */
+async function adminError(): Promise<string | null> {
   const user = await requireUser();
-  if (!(await isAdmin(user))) throw new Error("ต้องเป็นแอดมิน");
-  return user;
+  if (await isAdmin(user)) return null;
+  return "บัญชีนี้ไม่มีสิทธิ์แอดมิน หรือการเข้าสู่ระบบหมดอายุแล้ว ลองรีเฟรชหน้า หรือออกจากระบบแล้วเข้าใหม่";
 }
 
 // ---------- ผู้ใช้ส่งข้อมูลเล่ม ----------
@@ -62,27 +66,32 @@ export async function submitVolume(_prev: FormState, formData: FormData): Promis
 
 // ---------- แอดมินอนุมัติ / ปฏิเสธ ----------
 
-export async function reviewSubmission(formData: FormData) {
-  await requireAdmin();
+export async function reviewSubmission(_prev: FormState, formData: FormData): Promise<FormState> {
+  const denied = await adminError();
+  if (denied) return { ok: false, message: denied };
   const id = Number(formData.get("id"));
-  if (!Number.isInteger(id) || id <= 0) throw new Error("id ไม่ถูกต้อง");
+  if (!Number.isInteger(id) || id <= 0) return { ok: false, message: "ไม่พบคำขอนี้ ลองรีเฟรชหน้า" };
   const decision = formData.get("decision");
+  if (decision !== "approve" && decision !== "reject") return { ok: false, message: "ไม่รู้ว่าจะอนุมัติหรือปฏิเสธ ลองกดใหม่อีกครั้ง" };
   const note = String(formData.get("note") ?? "").slice(0, 500);
 
   const supabase = await getServerSupabase();
   const fn = decision === "approve" ? "approve_submission" : "reject_submission";
   const { error } = await supabase.rpc(fn, { submission_id: id, note });
   if (error) {
-    console.error(`[${fn}]`, error.message);
-    throw new Error("บันทึกไม่สำเร็จ");
+    console.error(`[${fn}]`, id, error.code, error.message);
+    // หน้านี้แอดมินเห็นคนเดียว จึงบอกข้อความจากฐานข้อมูลตรง ๆ ให้รู้สาเหตุ
+    return { ok: false, message: `บันทึกไม่สำเร็จ: ${error.message}` };
   }
   revalidatePath("/admin");
   refresh();
+  return { ok: true, message: decision === "approve" ? "อนุมัติแล้ว" : "ไม่อนุมัติแล้ว" };
 }
 
 /** แอดมินอนุมัติ / ปฏิเสธหลายคำขอพร้อมกัน (ติ๊กเลือกจากรายการรอตรวจ) */
 export async function reviewSubmissions(_prev: FormState, formData: FormData): Promise<FormState> {
-  await requireAdmin();
+  const denied = await adminError();
+  if (denied) return { ok: false, message: denied };
   const ids = parseIdList(formData.getAll("ids"));
   if (ids.length === 0) return { ok: false, message: "ยังไม่ได้เลือกคำขอ" };
   const decision = formData.get("decision");
@@ -93,11 +102,13 @@ export async function reviewSubmissions(_prev: FormState, formData: FormData): P
   const fn = decision === "approve" ? "approve_submission" : "reject_submission";
   // ทำทีละรายการ ให้รายการที่ผิดพลาดไม่ทำให้รายการอื่นไม่ถูกบันทึก (แต่ละ rpc เป็น transaction ของตัวเอง)
   const failed: number[] = [];
+  let lastError = "";
   for (const id of ids) {
     const { error } = await supabase.rpc(fn, { submission_id: id, note });
     if (error) {
-      console.error(`[${fn}] bulk`, id, error.message);
+      console.error(`[${fn}] bulk`, id, error.code, error.message);
       failed.push(id);
+      lastError = error.message;
     }
   }
   revalidatePath("/admin");
@@ -105,14 +116,15 @@ export async function reviewSubmissions(_prev: FormState, formData: FormData): P
   const done = ids.length - failed.length;
   const verb = decision === "approve" ? "อนุมัติ" : "ไม่อนุมัติ";
   return failed.length
-    ? { ok: false, message: `${verb}แล้ว ${done} รายการ ไม่สำเร็จ ${failed.length} รายการ (#${failed.join(", #")}) ลองใหม่อีกครั้ง` }
+    ? { ok: false, message: `${verb}แล้ว ${done} รายการ ไม่สำเร็จ ${failed.length} รายการ (#${failed.join(", #")}): ${lastError}` }
     : { ok: true, message: `${verb}แล้ว ${done} รายการ` };
 }
 
 // ---------- แอดมินเพิ่มฉบับแปลไทย ----------
 
 export async function addEdition(_prev: FormState, formData: FormData): Promise<FormState> {
-  await requireAdmin();
+  const denied = await adminError();
+  if (denied) return { ok: false, message: denied };
   const parsed = parseNewEdition(reader(formData));
   if (!parsed.ok) return { ok: false, message: "กรุณาแก้ข้อมูลที่ไฮไลต์ไว้", errors: parsed.errors, values: valuesOf(formData) };
   const d = parsed.data;
@@ -164,7 +176,8 @@ export async function addEdition(_prev: FormState, formData: FormData): Promise<
  * ช่องที่เว้นว่างของเล่มที่มีอยู่แล้ว จะคงค่าเดิมไว้ ไม่ล้างเป็นค่าว่าง
  */
 export async function addVolumeBatch(_prev: FormState, formData: FormData): Promise<FormState> {
-  await requireAdmin();
+  const denied = await adminError();
+  if (denied) return { ok: false, message: denied };
   const values = valuesOf(formData);
   const get = reader(formData);
 

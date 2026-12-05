@@ -18,6 +18,8 @@ export default defineConfig({
   forbidOnly: !!process.env.CI,
   retries: process.env.CI ? 1 : 0,
   reporter: process.env.CI ? [["github"], ["html", { open: "never" }]] : "list",
+  // หน้าชั้นไม้ 3 มิติโหลดหนัก ตอนรันหลายเทสต์พร้อมกันบนเครื่องช้า บางครั้งเกิน 5 วินาทีที่เป็นค่าเริ่มต้น
+  expect: { timeout: 10_000 },
   use: {
     baseURL: `http://localhost:${PORT}`,
     locale: "th-TH",

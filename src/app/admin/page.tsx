@@ -3,9 +3,7 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { connection } from "next/server";
 import { notFound } from "next/navigation";
-import { reviewSubmission } from "@/app/submission-actions";
-import { BulkCheckbox, BulkReviewBar } from "@/components/admin-bulk";
-import { SubmitButton } from "@/components/buttons";
+import { BulkCheckbox, BulkReviewBar, ReviewForm } from "@/components/admin-bulk";
 import { AddEditionForm, VolumeBatchForm, type BatchEditionOption } from "@/components/forms";
 import { FormatBadge, SubmissionStatusBadge } from "@/components/ui";
 import { getCurrentUser } from "@/lib/auth";
@@ -156,21 +154,7 @@ function PendingCard({ s, selectable }: { s: Submission; selectable: boolean }) 
       </a>
       {s.note && <p className="mt-2 rounded-lg bg-slate-800/50 p-2 text-sm text-slate-300">หมายเหตุ: {s.note}</p>}
 
-      <form action={reviewSubmission} className="mt-3 flex flex-wrap items-center gap-2">
-        <input type="hidden" name="id" value={s.id} />
-        <input
-          name="note"
-          placeholder="ข้อความถึงผู้ส่ง (ถ้ามี)"
-          maxLength={500}
-          className="min-w-48 flex-1 rounded-lg border border-slate-700 bg-slate-950 px-3 py-1.5 text-sm outline-none focus:border-blue-500"
-        />
-        <SubmitButton name="decision" value="approve" className="rounded-lg bg-emerald-700 px-4 py-1.5 text-sm font-medium text-white hover:bg-emerald-800">
-          อนุมัติ
-        </SubmitButton>
-        <SubmitButton name="decision" value="reject" className="rounded-lg border border-slate-700 px-4 py-1.5 text-sm hover:bg-slate-800">
-          ไม่อนุมัติ
-        </SubmitButton>
-      </form>
+      <ReviewForm id={s.id} />
     </li>
   );
 }
