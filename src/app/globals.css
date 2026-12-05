@@ -79,7 +79,8 @@
   transform: translateX(120%);
 }
 
-/* ค่อย ๆ ปรากฏเมื่อเลื่อนลงมาถึง (เบราว์เซอร์ที่ไม่รองรับจะแสดงตามปกติ) */
+/* เลื่อนขึ้นมาเข้าที่เมื่อเลื่อนลงมาถึง (เบราว์เซอร์ที่ไม่รองรับจะแสดงตามปกติ)
+   ใช้แค่การเคลื่อนที่ ไม่ใช้ความจาง เพื่อให้ตัวหนังสือคมชัดผ่านเกณฑ์ contrast ตลอดเวลา */
 @supports (animation-timeline: view()) {
   .reveal {
     animation: reveal linear both;
@@ -87,7 +88,7 @@
     animation-range: entry 0% entry 60%;
   }
   @keyframes reveal {
-    from { opacity: 0; transform: translateY(24px) scale(0.97); }
+    from { transform: translateY(24px) scale(0.97); }
   }
 }
 

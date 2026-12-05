@@ -57,6 +57,7 @@ async function SubmitBody({ searchParams }: { searchParams: PageProps<"/submit">
       id: e.id,
       label: `${e.series.title_th} · ${formatLabel[e.format]} · ${e.publisher.name}`,
       nextNumber: (e.volumes.at(-1)?.number ?? 0) + 1,
+      volumes: e.volumes.map((x) => ({ number: x.number, release_date: x.release_date, price: x.price ?? null })),
     }))
     .sort((a, b) => a.label.localeCompare(b.label, "th"));
 

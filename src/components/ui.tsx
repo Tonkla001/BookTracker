@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { checkStalled } from "@/lib/stalled";
 import { countdownLabel, daysUntil, formatLabel, thaiDate } from "@/lib/format";
+import { isSamplePublisher, publisherLabel } from "@/lib/sample-data";
 import type { SubmissionStatus } from "@/lib/submissions";
 import type { EditionDetail, Format, Series, Volume } from "@/lib/types";
 
@@ -8,6 +9,28 @@ import type { EditionDetail, Format, Series, Volume } from "@/lib/types";
 export function accentColor(series: Series): string {
   const c = series.cover_color;
   return c && /^#[0-9a-f]{6}$/i.test(c) ? c : "#3b82f6";
+}
+
+/** ป้ายบอกว่าเป็นข้อมูลสมมติ (สำนักพิมพ์ วันที่ และราคาไม่ใช่ของจริง) */
+export function SampleBadge({ long = false }: { long?: boolean }) {
+  return (
+    <span
+      title="สำนักพิมพ์ วันวางขาย และราคาของฉบับนี้เป็นข้อมูลสมมติ ไว้โชว์การทำงานของเว็บ"
+      className="whitespace-nowrap rounded-full bg-amber-400/15 px-2 py-0.5 text-[11px] font-semibold text-amber-300 ring-1 ring-amber-400/30"
+    >
+      {long ? "ข้อมูลตัวอย่าง (สมมติ)" : "ข้อมูลตัวอย่าง"}
+    </span>
+  );
+}
+
+/** ชื่อสำนักพิมพ์ ถ้าเป็นข้อมูลสมมติจะมีป้ายต่อท้าย */
+export function PublisherName({ publisher }: { publisher: { name: string } }) {
+  if (!isSamplePublisher(publisher)) return <>{publisher.name}</>;
+  return (
+    <span className="inline-flex flex-wrap items-center gap-1.5">
+      {publisherLabel(publisher)} <SampleBadge />
+    </span>
+  );
 }
 
 /** ปกชั่วคราว ใช้แทนรูปปกจริงจนกว่าจะมี cover_url */
@@ -97,12 +120,13 @@ export function EditionCard({ edition, today }: { edition: EditionDetail; today:
       <div className="flex flex-wrap gap-1">
         <FormatBadge format={edition.format} />
         <StalledBadge edition={edition} today={today} />
+        {isSamplePublisher(edition.publisher) && <SampleBadge />}
       </div>
       <h3 className="font-semibold leading-snug group-hover:text-blue-400">{edition.series.title_th}</h3>
-      <p className="text-xs text-slate-400">{edition.publisher.name}</p>
+      <p className="text-xs text-slate-400">{publisherLabel(edition.publisher)}</p>
       <p className="mt-auto text-sm text-slate-300">
         {released.length > 0 ? <>ไทยออกถึงเล่ม {released[released.length - 1].number}</> : "ไทยยังไม่ออก"}
-        {edition.series.jp_volumes ? <span className="text-slate-500"> / ญี่ปุ่น {edition.series.jp_volumes}</span> : null}
+        {edition.series.jp_volumes ? <span className="text-slate-400"> / ญี่ปุ่น {edition.series.jp_volumes}</span> : null}
       </p>
       {next && (
         <p className="text-xs text-blue-400">

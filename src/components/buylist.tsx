@@ -59,7 +59,7 @@ export function BuylistProvider({ children }: { children: React.ReactNode }) {
                 </button>
               </span>
             ))}
-            <button type="button" onClick={() => setRecent([])} className="ml-auto text-xs text-slate-500 hover:text-slate-300">
+            <button type="button" onClick={() => setRecent([])} className="ml-auto text-xs text-slate-400 hover:text-slate-300">
               ปิด
             </button>
           </div>
@@ -95,7 +95,7 @@ export function BuyAllButton({ volumeIds, label, upcoming = false }: { volumeIds
     <button
       type="button"
       onClick={() => tick({ volumeIds, label })}
-      className="min-h-10 rounded-lg bg-emerald-600 px-3 text-sm font-medium text-white hover:bg-emerald-700 active:bg-emerald-800"
+      className="min-h-10 rounded-lg bg-emerald-700 px-3 text-sm font-medium text-white hover:bg-emerald-800 active:bg-emerald-900"
     >
       {upcoming ? "จองครบ" : "ซื้อครบ"} {volumeIds.length} เล่ม
     </button>
@@ -120,8 +120,8 @@ function normalize(text: string): string {
 const STATE_STYLE: Record<VolumeState, string> = {
   owned: "bg-emerald-500 text-black font-bold",
   missing: "border-2 border-amber-400 text-amber-300 font-bold",
-  upcoming: "border border-slate-700 text-slate-500",
-  unannounced: "border border-dashed border-slate-700 text-slate-600",
+  upcoming: "border border-slate-700 text-slate-400",
+  unannounced: "border border-dashed border-slate-700 text-slate-400",
 };
 
 export function OwnedLookup({ series }: { series: LookupSeries[] }) {

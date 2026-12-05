@@ -43,7 +43,7 @@ async function LoginBody({ searchParams }: { searchParams: PageProps<"/login">["
         <p className="text-xs text-slate-400">ออกจากระบบแล้วข้อมูลของบัญชีทดลองจะหายไป</p>
       </div>
 
-      <div className="flex items-center gap-3 text-xs text-slate-500">
+      <div className="flex items-center gap-3 text-xs text-slate-400">
         <span className="h-px flex-1 bg-slate-800" />
         หรือเข้าสู่ระบบเพื่อเก็บข้อมูลไว้ถาวร
         <span className="h-px flex-1 bg-slate-800" />
@@ -62,7 +62,7 @@ async function LoginBody({ searchParams }: { searchParams: PageProps<"/login">["
         <LoginForm />
       )}
 
-      <p className="text-center text-xs text-slate-500">
+      <p className="text-center text-xs text-slate-400">
         เราเก็บแค่อีเมลกับรายการหนังสือของคุณ ไม่มีโฆษณา ·{" "}
         <Link href="/privacy" className="text-slate-400 underline hover:text-slate-200">
           นโยบายความเป็นส่วนตัว

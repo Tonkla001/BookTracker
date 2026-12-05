@@ -65,3 +65,18 @@ test("releaseEvents ข้ามเล่มที่ไม่มีวันแ
   assert.equal(events[1].url, "https://example.com/series/abc");
   assert.match(events[1].description!, /120 บาท/);
 });
+
+test("releaseEvents ติดป้ายเล่มของสำนักพิมพ์ตัวอย่างว่าเป็นข้อมูลสมมติ", () => {
+  const edition = {
+    id: 2,
+    format: "ln",
+    series: { id: 2, slug: "xyz", title_th: "เรื่องสมมติ" },
+    publisher: { id: 2, name: "สำนักพิมพ์ดาวเหนือ (ตัวอย่าง)" },
+    volumes: [{ id: 20, edition_id: 2, number: 1, release_date: "2026-12-20", price: 250 }],
+  } as unknown as EditionDetail;
+
+  const [event] = releaseEvents([edition], { today: "2026-12-05", origin: "https://example.com" });
+  assert.equal(event.summary, "เรื่องสมมติ เล่ม 1 (ตัวอย่าง)");
+  assert.match(event.description!, /^ไลท์โนเวล · สำนักพิมพ์ดาวเหนือ · /);
+  assert.match(event.description!, /ข้อมูลสมมติ/);
+});

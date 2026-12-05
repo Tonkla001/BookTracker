@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { isHttpUrl, parseNewEdition, parseVolumeSubmission, slugify, parseFlexibleDate, parseVolumeBatch } from "./validate.ts";
+import { isHttpUrl, parseIdList, parseNewEdition, parseVolumeSubmission, slugify, parseFlexibleDate, parseVolumeBatch } from "./validate.ts";
 
 // เหมือน reader(): ช่องว่างเปล่าถือเป็น null
 const from = (o: Record<string, string>) => (k: string) => o[k]?.trim() || null;
@@ -153,4 +153,11 @@ test("parseVolumeBatch: ลิงก์ที่มาท้ายบรรท�
     ],
   );
   assert.deepEqual(r.errors.map((e) => e.line), [6]);
+});
+
+test("parseIdList เก็บเฉพาะจำนวนเต็มบวก ตัดตัวซ้ำ และจำกัดจำนวน", () => {
+  assert.deepEqual(parseIdList(["3", "1", "3", "0", "-2", "1.5", "abc", "", "7"]), [3, 1, 7]);
+  assert.deepEqual(parseIdList(["1", "2", "3", "4"], 2), [1, 2]);
+  assert.deepEqual(parseIdList([new Blob(["5"]), "5"]), [5]);
+  assert.deepEqual(parseIdList([]), []);
 });

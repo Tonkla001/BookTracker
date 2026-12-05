@@ -5,7 +5,7 @@ import { refresh, revalidatePath } from "next/cache";
 import { getCurrentUser } from "@/lib/auth";
 import { isAdmin } from "@/lib/submissions";
 import { getServerSupabase, isDemoMode } from "@/lib/supabase";
-import { isHttpUrl, parseNewEdition, parseVolumeBatch, parseVolumeSubmission, reader } from "@/lib/validate";
+import { isHttpUrl, parseIdList, parseNewEdition, parseVolumeBatch, parseVolumeSubmission, reader } from "@/lib/validate";
 
 export type FormState = {
   ok: boolean;
@@ -52,7 +52,12 @@ export async function submitVolume(_prev: FormState, formData: FormData): Promis
   }
   revalidatePath("/submit");
   revalidatePath("/admin");
-  return { ok: true, message: "ส่งข้อมูลแล้ว ขอบคุณครับ! แอดมินจะตรวจกับประกาศต้นทางก่อนขึ้นเว็บ" };
+  // คงเรื่องและลิงก์ประกาศไว้ให้ส่งเล่มถัดไปต่อได้เลย (ประกาศเดียวมักมีหลายเล่ม)
+  return {
+    ok: true,
+    message: `ส่งข้อมูลเล่ม ${parsed.data.volume_number} แล้ว ขอบคุณครับ! แอดมินจะตรวจกับประกาศต้นทางก่อนขึ้นเว็บ`,
+    values: { editionId: String(parsed.data.edition_id), sourceUrl: parsed.data.source_url },
+  };
 }
 
 // ---------- แอดมินอนุมัติ / ปฏิเสธ ----------
@@ -73,6 +78,35 @@ export async function reviewSubmission(formData: FormData) {
   }
   revalidatePath("/admin");
   refresh();
+}
+
+/** แอดมินอนุมัติ / ปฏิเสธหลายคำขอพร้อมกัน (ติ๊กเลือกจากรายการรอตรวจ) */
+export async function reviewSubmissions(_prev: FormState, formData: FormData): Promise<FormState> {
+  await requireAdmin();
+  const ids = parseIdList(formData.getAll("ids"));
+  if (ids.length === 0) return { ok: false, message: "ยังไม่ได้เลือกคำขอ" };
+  const decision = formData.get("decision");
+  if (decision !== "approve" && decision !== "reject") return { ok: false, message: "ไม่รู้ว่าจะอนุมัติหรือปฏิเสธ" };
+  const note = String(formData.get("note") ?? "").slice(0, 500);
+
+  const supabase = await getServerSupabase();
+  const fn = decision === "approve" ? "approve_submission" : "reject_submission";
+  // ทำทีละรายการ ให้รายการที่ผิดพลาดไม่ทำให้รายการอื่นไม่ถูกบันทึก (แต่ละ rpc เป็น transaction ของตัวเอง)
+  const failed: number[] = [];
+  for (const id of ids) {
+    const { error } = await supabase.rpc(fn, { submission_id: id, note });
+    if (error) {
+      console.error(`[${fn}] bulk`, id, error.message);
+      failed.push(id);
+    }
+  }
+  revalidatePath("/admin");
+  refresh();
+  const done = ids.length - failed.length;
+  const verb = decision === "approve" ? "อนุมัติ" : "ไม่อนุมัติ";
+  return failed.length
+    ? { ok: false, message: `${verb}แล้ว ${done} รายการ ไม่สำเร็จ ${failed.length} รายการ (#${failed.join(", #")}) ลองใหม่อีกครั้ง` }
+    : { ok: true, message: `${verb}แล้ว ${done} รายการ` };
 }
 
 // ---------- แอดมินเพิ่มฉบับแปลไทย ----------

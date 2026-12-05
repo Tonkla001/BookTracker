@@ -1,8 +1,10 @@
+import Link from "next/link";
 import { Suspense } from "react";
 import { connection } from "next/server";
 import { SearchBox } from "@/components/SearchBox";
 import { CardGridSkeleton, EditionCard } from "@/components/ui";
 import { searchEditions, todayInBangkok } from "@/lib/data";
+import { isSamplePublisher, realFirst } from "@/lib/sample-data";
 
 export default function SearchPage(props: PageProps<"/search">) {
   return (
@@ -17,26 +19,46 @@ export default function SearchPage(props: PageProps<"/search">) {
 
 async function Results({ searchParams }: { searchParams: PageProps<"/search">["searchParams"] }) {
   await connection();
-  const { q } = await searchParams;
+  const { q, real } = await searchParams;
   const query = typeof q === "string" ? q.trim() : "";
+  const hideSample = real === "1";
   const today = todayInBangkok();
-  const editions = await searchEditions(query);
+  const all = realFirst(await searchEditions(query));
+  const sampleCount = all.filter((e) => isSamplePublisher(e.publisher)).length;
+  const editions = hideSample ? all.filter((e) => !isSamplePublisher(e.publisher)) : all;
+  const toggleHref = `/search?${new URLSearchParams({ ...(query ? { q: query } : {}), ...(hideSample ? {} : { real: "1" }) })}`;
 
   return (
     <>
-      <SearchBox defaultValue={query} />
-      <p className="text-sm text-slate-400">
-        {query ? `พบ ${editions.length} รายการสำหรับ "${query}"` : `ทั้งหมด ${editions.length} รายการ`}
-      </p>
+      <SearchBox defaultValue={query} hideSample={hideSample} />
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-sm text-slate-400">
+        <p>{query ? `พบ ${editions.length} รายการสำหรับ "${query}"` : `ทั้งหมด ${editions.length} รายการ`}</p>
+        {(sampleCount > 0 || hideSample) && (
+          <Link
+            href={toggleHref}
+            className="rounded-full border border-slate-700 px-3 py-1 hover:border-amber-400/50 hover:text-slate-100"
+          >
+            {hideSample ? "✓ ซ่อนข้อมูลตัวอย่างอยู่ (แสดงทั้งหมด)" : `ซ่อนข้อมูลตัวอย่าง (${sampleCount})`}
+          </Link>
+        )}
+      </div>
       {editions.length > 0 ? (
-        <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-5">
-          {editions.map((e) => (
-            <EditionCard key={e.id} edition={e} today={today} />
-          ))}
-        </div>
+        <section aria-labelledby="results-heading">
+          <h2 id="results-heading" className="sr-only">ผลการค้นหา</h2>
+          <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-5">
+            {editions.map((e) => (
+              <EditionCard key={e.id} edition={e} today={today} />
+            ))}
+          </div>
+        </section>
       ) : (
         <p className="rounded-xl border border-dashed border-slate-700 p-8 text-center text-slate-400">
-          ไม่พบเรื่องนี้ ถ้ารู้ว่ามีฉบับแปลไทย ช่วยเพิ่มข้อมูลได้ (เร็ว ๆ นี้)
+          {hideSample && sampleCount > 0
+            ? `มีแต่ข้อมูลตัวอย่าง ${sampleCount} รายการที่ถูกซ่อนไว้ ถ้ารู้ข้อมูลฉบับแปลไทยจริง`
+            : "ไม่พบเรื่องนี้ ถ้ารู้ว่ามีฉบับแปลไทย"}{" "}
+          <Link href="/submit" className="text-blue-400 underline-offset-2 hover:underline">
+            ช่วยแจ้งข้อมูลเข้ามาได้
+          </Link>
         </p>
       )}
     </>

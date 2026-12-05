@@ -8,7 +8,8 @@ import { SubmitButton } from "@/components/buttons";
 import { ActionForm } from "@/components/toast";
 import { getFeed } from "@/lib/account";
 import type { CurrentUser } from "@/lib/auth";
-import { CountdownBadge, Cover, FormatBadge } from "@/components/ui";
+import { CountdownBadge, Cover, FormatBadge, PublisherName, SampleBadge } from "@/components/ui";
+import { isSamplePublisher } from "@/lib/sample-data";
 import { getCurrentUser } from "@/lib/auth";
 import { monthGrid, monthKey, monthRange, parseMonth, shiftMonth, thaiMonthName, type Month } from "@/lib/calendar";
 import { getUpcomingVolumes, getVolumesBetween, todayInBangkok } from "@/lib/data";
@@ -28,7 +29,8 @@ export default function CalendarPage(props: PageProps<"/calendar">) {
 
 async function Calendar({ searchParams }: { searchParams: PageProps<"/calendar">["searchParams"] }) {
   await connection();
-  const { m, mine } = await searchParams;
+  const { m, mine, real } = await searchParams;
+  const hideSample = real === "1";
   const today = todayInBangkok();
   const month = parseMonth(typeof m === "string" ? m : undefined, today);
   const { from, to } = monthRange(month);
@@ -37,19 +39,20 @@ async function Calendar({ searchParams }: { searchParams: PageProps<"/calendar">
   const onlyMine = mine === "1" && user !== null;
   const library = onlyMine ? await getLibrary(user) : null;
 
-  let volumes = await getVolumesBetween(from, to);
-  if (library) volumes = volumes.filter((v) => library.followed.has(v.edition_id));
+  const keep = (v: UpcomingVolume) =>
+    (!library || library.followed.has(v.edition_id)) && (!hideSample || !isSamplePublisher(v.publisher));
+  const volumes = (await getVolumesBetween(from, to)).filter(keep);
+  const hasSample = volumes.some((v) => isSamplePublisher(v.publisher));
 
   const byDate = new Map<string, UpcomingVolume[]>();
   for (const v of volumes) byDate.set(v.release_date!, [...(byDate.get(v.release_date!) ?? []), v]);
   const total = volumes.reduce((sum, v) => sum + (v.price ?? 0), 0);
 
   // แถบ "7 วันข้างหน้า" ดึงแยก เพราะอาจคาบเกี่ยวเดือนถัดไป
-  let soon = await getUpcomingVolumes(today, 7);
-  if (library) soon = soon.filter((v) => library.followed.has(v.edition_id));
+  const soon = (await getUpcomingVolumes(today, 7)).filter(keep);
 
-  const href = (target: Month, mineFlag = onlyMine) =>
-    `/calendar?m=${monthKey(target)}${mineFlag ? "&mine=1" : ""}`;
+  const href = (target: Month, mineFlag = onlyMine, realFlag = hideSample) =>
+    `/calendar?m=${monthKey(target)}${mineFlag ? "&mine=1" : ""}${realFlag ? "&real=1" : ""}`;
 
   return (
     <div className="flex flex-col gap-6">
@@ -69,7 +72,7 @@ async function Calendar({ searchParams }: { searchParams: PageProps<"/calendar">
           {user ? (
             <Tab href={href(month, true)} active={onlyMine} label="เฉพาะที่ติดตาม" />
           ) : (
-            <Link href="/login" className="rounded-md px-3 py-1 text-slate-500 hover:text-slate-300" title="เข้าสู่ระบบเพื่อดูเฉพาะเรื่องที่ติดตาม">
+            <Link href="/login" className="rounded-md px-3 py-1 text-slate-400 hover:text-slate-300" title="เข้าสู่ระบบเพื่อดูเฉพาะเรื่องที่ติดตาม">
               เฉพาะที่ติดตาม
             </Link>
           )}
@@ -78,6 +81,17 @@ async function Calendar({ searchParams }: { searchParams: PageProps<"/calendar">
           {volumes.length} เล่ม
           {volumes.length > 0 && <> · {onlyMine ? "งบที่ต้องเตรียม" : "รวม"} {baht(total)}</>}
         </p>
+        <Link
+          href={href(month, onlyMine, !hideSample)}
+          className="rounded-full border border-slate-700 px-3 py-1 text-sm text-slate-400 hover:border-amber-400/50 hover:text-slate-100"
+        >
+          {hideSample ? "✓ ซ่อนข้อมูลตัวอย่างอยู่" : "ซ่อนข้อมูลตัวอย่าง"}
+        </Link>
+        {hasSample && (
+          <p className="w-full text-xs text-slate-400">
+            <span className="text-amber-300">*</span> = ข้อมูลตัวอย่าง สำนักพิมพ์ วันที่ และราคาเป็นข้อมูลสมมติ ไว้โชว์การทำงานของเว็บ
+          </p>
+        )}
       </div>
 
       {soon.length > 0 && (
@@ -95,8 +109,9 @@ async function Calendar({ searchParams }: { searchParams: PageProps<"/calendar">
                     <div className="truncate text-sm font-medium">
                       {v.series.title_th} <span className="text-slate-400">เล่ม {v.number}</span>
                     </div>
-                    <div className="mt-1">
+                    <div className="mt-1 flex flex-wrap gap-1">
                       <CountdownBadge date={v.release_date} today={today} />
+                      {isSamplePublisher(v.publisher) && <SampleBadge />}
                     </div>
                   </div>
                 </Link>
@@ -148,7 +163,7 @@ async function Calendar({ searchParams }: { searchParams: PageProps<"/calendar">
                           <div className="truncate font-medium">
                             {v.series.title_th} <span className="text-slate-400">เล่ม {v.number}</span>
                           </div>
-                          <div className="text-xs text-slate-400">{v.publisher.name}</div>
+                          <div className="text-xs text-slate-400"><PublisherName publisher={v.publisher} /></div>
                         </div>
                         <FormatBadge format={v.format} />
                       </Link>
@@ -225,7 +240,7 @@ async function CalendarSync({ user }: { user: CurrentUser | null }) {
                   เปิดในแอปปฏิทิน
                 </a>
               </div>
-              <p className="text-xs text-slate-500">
+              <p className="text-xs text-slate-400">
                 ใครได้ลิงก์นี้ไปจะเห็นวันวางขายของเรื่องที่คุณติดตาม (ไม่เห็นอีเมล) ถ้าเผลอแชร์ไป กดสร้างใหม่แล้วลิงก์เก่าจะใช้ไม่ได้ทันที
               </p>
               <div className="flex gap-3 text-xs">
@@ -269,7 +284,7 @@ function DayCell({ date, today, volumes }: { date: string | null; today: string;
       <div className="mb-1 flex items-center gap-1.5">
         <div
           className={`flex h-6 w-6 items-center justify-center rounded-full text-xs ${
-            isToday ? "bg-blue-600 font-bold text-white shadow-[0_0_10px_rgb(59_130_246/0.7)]" : isPast ? "text-slate-500" : "text-slate-300"
+            isToday ? "bg-blue-600 font-bold text-white shadow-[0_0_10px_rgb(59_130_246/0.7)]" : isPast ? "text-slate-400" : "text-slate-300"
           }`}
         >
           {Number(date.slice(8))}
@@ -281,12 +296,13 @@ function DayCell({ date, today, volumes }: { date: string | null; today: string;
           <li key={v.id}>
             <Link
               href={`/series/${v.series.slug}`}
-              title={`${v.series.title_th} เล่ม ${v.number} · ${v.publisher.name}`}
+              title={`${v.series.title_th} เล่ม ${v.number} · ${v.publisher.name}${isSamplePublisher(v.publisher) ? " · ข้อมูลสมมติ" : ""}`}
               className={`block truncate rounded px-1.5 py-0.5 text-xs font-medium hover:opacity-80 ${
                 v.format === "manga" ? "bg-sky-500/15 text-sky-300" : "bg-violet-500/15 text-violet-300"
               } ${isPast ? "opacity-60" : ""}`}
             >
               {v.series.title_th} #{v.number}
+              {isSamplePublisher(v.publisher) && <span className="text-amber-300"> *</span>}
             </Link>
           </li>
         ))}

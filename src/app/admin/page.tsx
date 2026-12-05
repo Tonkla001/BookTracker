@@ -4,6 +4,7 @@ import { Suspense } from "react";
 import { connection } from "next/server";
 import { notFound } from "next/navigation";
 import { reviewSubmission } from "@/app/submission-actions";
+import { BulkCheckbox, BulkReviewBar } from "@/components/admin-bulk";
 import { SubmitButton } from "@/components/buttons";
 import { AddEditionForm, VolumeBatchForm, type BatchEditionOption } from "@/components/forms";
 import { FormatBadge, SubmissionStatusBadge } from "@/components/ui";
@@ -61,11 +62,14 @@ async function Admin({ searchParams }: { searchParams: PageProps<"/admin">["sear
             ไม่มีคำขอที่รอตรวจ
           </p>
         ) : (
-          <ul className="mt-4 flex flex-col gap-3">
-            {pending.map((s) => (
-              <PendingCard key={s.id} s={s} />
-            ))}
-          </ul>
+          <>
+            {pending.length > 1 && <BulkReviewBar total={pending.length} />}
+            <ul className="mt-4 flex flex-col gap-3">
+              {pending.map((s) => (
+                <PendingCard key={s.id} s={s} selectable={pending.length > 1} />
+              ))}
+            </ul>
+          </>
         )}
       </section>
 
@@ -105,7 +109,7 @@ async function Admin({ searchParams }: { searchParams: PageProps<"/admin">["sear
                   <Link href={`/series/${s.edition.series.slug}`} className="hover:text-blue-400">
                     {s.edition.series.title_th} เล่ม {s.volume_number}
                   </Link>
-                  <span className="text-slate-500">{thaiDate(s.release_date)}</span>
+                  <span className="text-slate-400">{thaiDate(s.release_date)}</span>
                   {s.review_note && <span className="w-full text-slate-400">{s.review_note}</span>}
                 </li>
               ))}
@@ -117,11 +121,12 @@ async function Admin({ searchParams }: { searchParams: PageProps<"/admin">["sear
   );
 }
 
-function PendingCard({ s }: { s: Submission }) {
+function PendingCard({ s, selectable }: { s: Submission; selectable: boolean }) {
   const isNew = !s.current;
   return (
-    <li className="rounded-xl border border-slate-800 bg-slate-900 p-4">
+    <li className="rounded-xl border border-slate-800 bg-slate-900 p-4 has-[:checked]:border-blue-500/60">
       <div className="flex flex-wrap items-center gap-2">
+        {selectable && <BulkCheckbox id={s.id} label={`${s.edition.series.title_th} เล่ม ${s.volume_number}`} />}
         <FormatBadge format={s.edition.format} />
         <Link href={`/series/${s.edition.series.slug}`} className="font-semibold hover:text-blue-400">
           {s.edition.series.title_th} เล่ม {s.volume_number}
@@ -130,7 +135,7 @@ function PendingCard({ s }: { s: Submission }) {
         <span className={`rounded px-2 py-0.5 text-xs ${isNew ? "bg-blue-500/15 text-blue-300" : "bg-violet-500/15 text-violet-300"}`}>
           {isNew ? "เล่มใหม่" : "แก้ข้อมูลเล่มเดิม"}
         </span>
-        <span className="ml-auto text-xs text-slate-500">
+        <span className="ml-auto text-xs text-slate-400">
           ส่งเมื่อ {new Date(s.created_at).toLocaleString("th-TH", { timeZone: "Asia/Bangkok", dateStyle: "medium", timeStyle: "short" })}
         </span>
       </div>
@@ -159,7 +164,7 @@ function PendingCard({ s }: { s: Submission }) {
           maxLength={500}
           className="min-w-48 flex-1 rounded-lg border border-slate-700 bg-slate-950 px-3 py-1.5 text-sm outline-none focus:border-blue-500"
         />
-        <SubmitButton name="decision" value="approve" className="rounded-lg bg-emerald-600 px-4 py-1.5 text-sm font-medium text-white hover:bg-emerald-700">
+        <SubmitButton name="decision" value="approve" className="rounded-lg bg-emerald-700 px-4 py-1.5 text-sm font-medium text-white hover:bg-emerald-800">
           อนุมัติ
         </SubmitButton>
         <SubmitButton name="decision" value="reject" className="rounded-lg border border-slate-700 px-4 py-1.5 text-sm hover:bg-slate-800">
@@ -176,7 +181,7 @@ function Change({ label, before, after }: { label: string; before: string | null
     <div className="rounded-lg bg-slate-800/50 p-2">
       <dt className="text-xs text-slate-400">{label}</dt>
       <dd>
-        {changed && <span className="mr-2 text-slate-500 line-through">{before}</span>}
+        {changed && <span className="mr-2 text-slate-400 line-through">{before}</span>}
         <span className={changed ? "font-semibold text-amber-300" : ""}>{after}</span>
       </dd>
     </div>

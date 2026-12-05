@@ -56,7 +56,8 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
             </div>
           </nav>
         </header>
-        <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-8">{children}</main>
+        {/* สูงอย่างน้อยเต็มจอ ให้ footer อยู่ใต้ขอบจอตอนโครงโหลดยังสั้น ไม่กระโดดเมื่อเนื้อหาโหลดเสร็จ (CLS) */}
+        <main className="mx-auto min-h-svh w-full max-w-6xl flex-1 px-4 py-8">{children}</main>
         <footer className="flex flex-col gap-2 border-t border-slate-800 px-4 py-6 text-center text-xs text-slate-400">
           <p>
             ข้อมูลต้นฉบับจาก AniList · ข้อมูลฉบับไทยจากประกาศของสำนักพิมพ์ ผู้ใช้ช่วยกันแจ้ง และแอดมินตรวจก่อนขึ้นเว็บ ·{" "}
@@ -64,7 +65,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
               แจ้งข้อมูลเล่ม
             </Link>
           </p>
-          <p className="text-slate-500">
+          <p className="text-slate-400">
             NextVol ไม่ใช่เว็บไซต์ทางการของสำนักพิมพ์ใด ๆ วันวางขายและราคาอาจเปลี่ยนแปลงได้ โปรดตรวจสอบกับประกาศต้นทาง ·{" "}
             <Link href="/privacy" className="hover:text-slate-300 hover:underline">
               นโยบายความเป็นส่วนตัว

@@ -6,7 +6,7 @@ import { Bookshelf } from "@/components/bookshelf";
 import { CompletionWatcher, CountUp } from "@/components/fx";
 import { Icon, type IconName } from "@/components/icons";
 import { ShareCardButton } from "@/components/share-card";
-import { accentColor, Cover, FormatBadge, StalledBadge, VolumeSpines } from "@/components/ui";
+import { accentColor, Cover, FormatBadge, PublisherName, StalledBadge, VolumeSpines } from "@/components/ui";
 import { getCurrentUser } from "@/lib/auth";
 import { getShelfEditions, todayInBangkok } from "@/lib/data";
 import { thaiDate } from "@/lib/format";
@@ -123,9 +123,9 @@ async function Shelf({ searchParams }: { searchParams: PageProps<"/shelf">["sear
                           เก็บครบ
                         </span>
                       )}
-                      {!following && <span className="text-xs text-slate-500">(ไม่ได้ติดตาม)</span>}
+                      {!following && <span className="text-xs text-slate-400">(ไม่ได้ติดตาม)</span>}
                     </div>
-                    <div className="text-xs text-slate-400">{edition.publisher.name}</div>
+                    <div className="text-xs text-slate-400"><PublisherName publisher={edition.publisher} /></div>
                     <VolumeSpines volumes={edition.volumes} today={today} owned={library.owned} accent={accent} size="sm" />
                     <div className="flex flex-wrap gap-x-4 text-sm">
                       {status.missing.length > 0 ? (
@@ -169,7 +169,7 @@ function Total({ label, value, icon, highlight = false }: { label: string; value
     <div className="reveal rounded-xl border border-slate-800 bg-gradient-to-br from-slate-900 to-slate-900/40 p-4">
       <div className="flex items-center justify-between text-xs text-slate-400">
         {label}
-        <Icon name={icon} className={`h-[18px] w-[18px] ${highlight ? "text-amber-400/80" : "text-slate-500"}`} />
+        <Icon name={icon} className={`h-[18px] w-[18px] ${highlight ? "text-amber-400/80" : "text-slate-400"}`} />
       </div>
       <div className={`text-xl font-bold tabular-nums ${highlight ? "text-amber-400" : ""}`}>{value}</div>
     </div>

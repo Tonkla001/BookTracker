@@ -1,6 +1,7 @@
 // สร้างไฟล์ปฏิทิน iCalendar (.ics, RFC 5545) จากวันวางขายของเรื่องที่ติดตาม
 // ใช้ได้ทั้งแบบดาวน์โหลดไปนำเข้าครั้งเดียว และแบบลิงก์สมัครรับ (Google Calendar / Apple Calendar ดึงซ้ำเอง)
 
+import { isSamplePublisher, publisherLabel } from "./sample-data.ts";
 import type { EditionDetail } from "./types.ts";
 
 export interface IcsEvent {
@@ -98,14 +99,17 @@ export function releaseEvents(editions: EditionDetail[], { today, origin }: { to
   const events: IcsEvent[] = [];
   for (const e of editions) {
     const format = e.format === "ln" ? "ไลท์โนเวล" : "มังงะ";
+    const sample = isSamplePublisher(e.publisher);
     for (const v of e.volumes) {
       if (!v.release_date || v.release_date < from) continue;
       const price = v.price ? ` · ${v.price.toLocaleString("th-TH")} บาท` : "";
       events.push({
         uid: `volume-${v.id}@nextvol`,
         date: v.release_date,
-        summary: `${e.series.title_th} เล่ม ${v.number}`,
-        description: `${format} · ${e.publisher.name}${price}\nวันวางขายอาจเปลี่ยนได้ ตรวจสอบกับประกาศของสำนักพิมพ์`,
+        summary: `${e.series.title_th} เล่ม ${v.number}${sample ? " (ตัวอย่าง)" : ""}`,
+        description: sample
+          ? `${format} · ${publisherLabel(e.publisher)}${price}\nข้อมูลตัวอย่าง: สำนักพิมพ์ วันที่ และราคาเป็นข้อมูลสมมติ`
+          : `${format} · ${e.publisher.name}${price}\nวันวางขายอาจเปลี่ยนได้ ตรวจสอบกับประกาศของสำนักพิมพ์`,
         url: `${origin}/series/${e.series.slug}`,
       });
     }

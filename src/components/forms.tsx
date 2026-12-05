@@ -30,7 +30,7 @@ function Field({
         {label}
       </label>
       {children}
-      {error ? <p className="text-xs text-red-400">{error}</p> : hint && <p className="text-xs text-slate-500">{hint}</p>}
+      {error ? <p className="text-xs text-red-400">{error}</p> : hint && <p className="text-xs text-slate-400">{hint}</p>}
     </div>
   );
 }
@@ -60,6 +60,14 @@ export interface EditionOption {
   label: string;
   /** เลขเล่มถัดจากเล่มล่าสุดที่มีในระบบ ใช้เติมให้อัตโนมัติ */
   nextNumber: number;
+  /** เล่มที่มีในระบบแล้ว ใช้บอกผู้ส่งว่ากำลังแจ้งเล่มใหม่ หรือแก้ข้อมูลเล่มเดิม */
+  volumes: { number: number; release_date: string | null; price: number | null }[];
+}
+
+/** คำค้นตรงกับชื่อในรายการไหม ทุกคำที่คั่นด้วยช่องว่างต้องมีในชื่อ (ไม่สนตัวพิมพ์เล็กใหญ่) เช่น "หมอยา ไลท์" */
+function matches(label: string, query: string): boolean {
+  const text = label.toLowerCase();
+  return query.toLowerCase().split(/\s+/).every((word) => text.includes(word));
 }
 
 /** ฟอร์มผู้ใช้: แจ้งเล่มใหม่ หรือแก้วันวางขาย/ราคา พร้อมลิงก์ประกาศต้นทาง */
@@ -67,34 +75,67 @@ export function VolumeSubmitForm({ editions, defaultEditionId }: { editions: Edi
   const [state, action] = useActionState<FormState, FormData>(submitVolume, null);
   const status = useStatus(state);
   const initial = editions.find((e) => e.id === defaultEditionId);
+  const [editionId, setEditionId] = useState(initial ? String(initial.id) : "");
   const [number, setNumber] = useState(initial ? String(initial.nextNumber) : "");
+  const [query, setQuery] = useState("");
   const err = state?.errors ?? {};
-  const v: Record<string, string> = state?.ok ? {} : (state?.values ?? {});
+  // ส่งสำเร็จ: เซิร์ฟเวอร์ส่งเรื่องกับลิงก์กลับมาให้ (ช่องอื่นล้าง) ส่งไม่ผ่าน: ได้ทุกช่องกลับมา
+  const v: Record<string, string> = state?.values ?? {};
+
+  // ส่งเล่มหนึ่งสำเร็จ ขยับไปเล่มถัดไปให้ทันที จะได้ส่งต่อจากประกาศเดียวกันได้เร็ว
+  const [handled, setHandled] = useState(state);
+  if (state !== handled) {
+    setHandled(state);
+    if (state?.ok && number) setNumber(String(Number(number) + 1));
+  }
+
+  const picked = editions.find((e) => String(e.id) === editionId);
+  const shown = query ? editions.filter((e) => matches(e.label, query) || String(e.id) === editionId) : editions;
+  const existing = picked?.volumes.find((x) => x.number === Number(number));
+
+  const pick = (id: string) => {
+    setEditionId(id);
+    const e = editions.find((x) => String(x.id) === id);
+    if (e) setNumber(String(e.nextNumber));
+  };
 
   return (
     <form action={action} onChange={status.hide} className="flex flex-col gap-4">
-      <Field label="เรื่อง / สำนักพิมพ์" name="editionId" error={err.editionId}>
-        <select
-          id="editionId"
-          name="editionId"
-          defaultValue={v.editionId ?? initial?.id ?? ""}
-          aria-invalid={!!err.editionId}
-          className={input}
-          onChange={(e) => {
-            const picked = editions.find((x) => x.id === Number(e.target.value));
-            if (picked) setNumber(String(picked.nextNumber));
-          }}
-        >
-          <option value="" disabled>
-            เลือกเรื่อง
-          </option>
-          {editions.map((e) => (
-            <option key={e.id} value={e.id}>
-              {e.label}
+      <div className="flex flex-col gap-2">
+        <Field label="เรื่อง / สำนักพิมพ์" name="editionId" error={err.editionId}>
+          <input
+            type="search"
+            value={query}
+            onChange={(e) => {
+              setQuery(e.target.value);
+              // พิมพ์จนเหลือเรื่องเดียว เลือกให้เลย
+              const hits = editions.filter((x) => matches(x.label, e.target.value));
+              if (e.target.value && hits.length === 1 && String(hits[0].id) !== editionId) pick(String(hits[0].id));
+            }}
+            placeholder="พิมพ์ชื่อเรื่องเพื่อกรองรายการ"
+            aria-label="กรองรายการเรื่อง"
+            aria-controls="editionId"
+            className={input}
+          />
+          <select
+            id="editionId"
+            name="editionId"
+            value={editionId}
+            onChange={(e) => pick(e.target.value)}
+            aria-invalid={!!err.editionId}
+            className={input}
+          >
+            <option value="" disabled>
+              {shown.length ? `เลือกเรื่อง (${shown.length} รายการ)` : "ไม่พบเรื่องที่ค้น"}
             </option>
-          ))}
-        </select>
-      </Field>
+            {shown.map((e) => (
+              <option key={e.id} value={e.id}>
+                {e.label}
+              </option>
+            ))}
+          </select>
+        </Field>
+      </div>
 
       <div className="grid gap-4 sm:grid-cols-3">
         <Field label="เล่มที่" name="volumeNumber" error={err.volumeNumber}>
@@ -108,6 +149,7 @@ export function VolumeSubmitForm({ editions, defaultEditionId }: { editions: Edi
             value={number}
             onChange={(e) => setNumber(e.target.value)}
             aria-invalid={!!err.volumeNumber}
+            aria-describedby="volume-current"
             className={input}
           />
         </Field>
@@ -118,6 +160,18 @@ export function VolumeSubmitForm({ editions, defaultEditionId }: { editions: Edi
           <input id="price" name="price" type="number" defaultValue={v.price} min={0} step="1" inputMode="numeric" aria-invalid={!!err.price} className={input} />
         </Field>
       </div>
+
+      {/* บอกว่ากำลังแจ้งเล่มใหม่ หรือแก้ข้อมูลเล่มที่มีอยู่ จะได้ไม่ส่งซ้ำโดยไม่ตั้งใจ */}
+      <p id="volume-current" aria-live="polite" className="-mt-2 text-sm text-slate-400">
+        {!picked || !number ? null : existing ? (
+          <>
+            เล่ม {number} มีในระบบแล้ว: <span className="text-slate-200">{thaiDate(existing.release_date)}</span> ·{" "}
+            <span className="text-slate-200">{baht(existing.price)}</span> ส่งเพื่อแก้ข้อมูลได้ ช่องที่เว้นว่างจะคงค่าเดิม
+          </>
+        ) : (
+          <>เล่ม {number} ยังไม่มีในระบบ จะเป็นการแจ้งเล่มใหม่</>
+        )}
+      </p>
 
       <Field
         label="ลิงก์ประกาศของสำนักพิมพ์"
@@ -138,11 +192,12 @@ export function VolumeSubmitForm({ editions, defaultEditionId }: { editions: Edi
       </Field>
 
       <Field label="หมายเหตุถึงแอดมิน (ถ้ามี)" name="note" error={err.note}>
-        <textarea id="note" name="note" rows={2} defaultValue={v.note} maxLength={500} className={input} />
+        <textarea id="note" name="note" rows={2} defaultValue={state?.ok ? undefined : v.note} maxLength={500} className={input} />
       </Field>
 
       <SubmitButton className={primary}>ส่งข้อมูล</SubmitButton>
       <Status state={status.visible} />
+      {state?.ok && <p className="-mt-2 text-xs text-slate-400">เรื่องกับลิงก์ประกาศยังอยู่ และเลื่อนไปเล่มถัดไปแล้ว ใส่วันที่/ราคาแล้วส่งต่อได้เลย</p>}
     </form>
   );
 }
@@ -377,12 +432,12 @@ export function VolumeBatchForm({ editions, defaultEditionId }: { editions: Batc
                     <td className="px-3 py-1.5 font-medium">{r.number}</td>
                     <td className="px-3 py-1.5">
                       {changed && date !== prev.release_date && (
-                        <span className="mr-2 text-slate-500 line-through">{thaiDate(prev.release_date)}</span>
+                        <span className="mr-2 text-slate-400 line-through">{thaiDate(prev.release_date)}</span>
                       )}
                       {thaiDate(date)}
                     </td>
                     <td className="px-3 py-1.5">
-                      {changed && price !== prev.price && <span className="mr-2 text-slate-500 line-through">{baht(prev.price)}</span>}
+                      {changed && price !== prev.price && <span className="mr-2 text-slate-400 line-through">{baht(prev.price)}</span>}
                       {baht(price)}
                     </td>
                     <td className="max-w-48 truncate px-3 py-1.5 text-xs">
@@ -404,7 +459,7 @@ export function VolumeBatchForm({ editions, defaultEditionId }: { editions: Batc
                       ) : changed ? (
                         <span className="text-amber-300">อัปเดต</span>
                       ) : (
-                        <span className="text-slate-500">ไม่เปลี่ยน</span>
+                        <span className="text-slate-400">ไม่เปลี่ยน</span>
                       )}
                     </td>
                   </tr>

@@ -275,3 +275,18 @@ export function parseVolumeBatch(text: string, maxRows = 300): { rows: BatchRow[
 
 /** ข้อความที่ต้องพิมพ์ยืนยันก่อนลบบัญชี (กันกดพลาด) ใช้ทั้งในฟอร์มและ server action */
 export const DELETE_CONFIRM_TEXT = "ลบบัญชี";
+
+/**
+ * รายการ id จากฟอร์มที่ติ๊กเลือกหลายรายการ (เช่น name="ids" หลายช่อง)
+ * เก็บเฉพาะจำนวนเต็มบวก ตัดตัวซ้ำ และจำกัดจำนวนไม่ให้ส่งมาทีละมาก ๆ
+ */
+export function parseIdList(values: unknown[], max = 100): number[] {
+  const ids = new Set<number>();
+  for (const v of values) {
+    if (typeof v !== "string" || !/^\d+$/.test(v)) continue;
+    const n = Number(v);
+    if (Number.isSafeInteger(n) && n > 0) ids.add(n);
+    if (ids.size >= max) break;
+  }
+  return [...ids];
+}

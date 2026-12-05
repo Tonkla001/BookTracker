@@ -38,12 +38,13 @@ export function BudgetChart({ months }: { months: MonthBudget[] }) {
         </p>
       ) : (
         <>
-          <div className="relative" aria-hidden="true">
+          <div className="relative" role="group" aria-label={`กราฟงบที่ต้องเตรียมรายเดือน ${months.length} เดือน`}>
             {/* เส้นอ้างอิงจาง ๆ ที่ครึ่งหนึ่งและค่าสูงสุด */}
             {[1, 0.5].map((f) => (
               <div
                 key={f}
-                className="absolute inset-x-0 flex items-center gap-2 text-[10px] text-slate-500"
+                aria-hidden="true"
+                className="absolute inset-x-0 flex items-center gap-2 text-[10px] text-slate-400"
                 style={{ bottom: 24 + PLOT * f - 6 }}
               >
                 <span className="w-10 text-right tabular-nums">{(top * f).toLocaleString("th-TH")}</span>
@@ -56,21 +57,23 @@ export function BudgetChart({ months }: { months: MonthBudget[] }) {
                 return (
                   <div key={m.month} className="group relative flex h-full flex-1 flex-col items-center justify-end">
                     {m === peak && m.total > 0 && (
-                      <span className="mb-1 text-[11px] font-semibold tabular-nums text-slate-200">{baht(m.total)}</span>
+                      <span aria-hidden="true" className="mb-1 text-[11px] font-semibold tabular-nums text-slate-200">{baht(m.total)}</span>
                     )}
                     {m.count > 0 ? (
                       <div
                         tabIndex={0}
+                        role="img"
+                        aria-label={`${monthLabel(m.month, { month: "long", year: "numeric" })}: ${baht(m.total)} · ${m.count} เล่ม${m.unknownPrice > 0 ? ` (ยังไม่รู้ราคา ${m.unknownPrice} เล่ม)` : ""}`}
                         className="w-full max-w-10 origin-bottom animate-grow-y cursor-default rounded-t-[4px] bg-blue-500 outline-none transition-colors hover:bg-blue-400 focus-visible:bg-blue-400 focus-visible:ring-2 focus-visible:ring-blue-300"
                         style={{ height: h || 4, animationDelay: `${i * 70}ms` }}
                       />
                     ) : (
-                      <div className="h-px w-full max-w-10 bg-slate-700" />
+                      <div role="img" aria-label={`${monthLabel(m.month, { month: "long", year: "numeric" })}: ไม่มีเล่มออก`} className="h-px w-full max-w-10 bg-slate-700" />
                     )}
-                    <span className="mt-1.5 h-[18px] text-xs text-slate-400">{monthLabel(m.month, { month: "short" })}</span>
+                    <span aria-hidden="true" className="mt-1.5 h-[18px] text-xs text-slate-400">{monthLabel(m.month, { month: "short" })}</span>
 
                     {m.count > 0 && (
-                      <div className="pointer-events-none absolute bottom-full left-1/2 z-10 mb-1 hidden w-56 -translate-x-1/2 rounded-xl border border-slate-700 bg-slate-950/95 p-3 text-xs shadow-2xl group-focus-within:block group-hover:block">
+                      <div aria-hidden="true" className="pointer-events-none absolute bottom-full left-1/2 z-10 mb-1 hidden w-56 -translate-x-1/2 rounded-xl border border-slate-700 bg-slate-950/95 p-3 text-xs shadow-2xl group-focus-within:block group-hover:block">
                         <div className="font-semibold text-slate-100">{monthLabel(m.month, { month: "long", year: "numeric" })}</div>
                         <div className="mt-0.5 text-slate-300">
                           {baht(m.total)} · {m.count} เล่ม
@@ -83,7 +86,7 @@ export function BudgetChart({ months }: { months: MonthBudget[] }) {
                           ))}
                           {m.items.length > 5 && <li>และอีก {m.items.length - 5} เล่ม</li>}
                         </ul>
-                        {m.unknownPrice > 0 && <div className="mt-2 text-slate-500">* ยังไม่รู้ราคา {m.unknownPrice} เล่ม</div>}
+                        {m.unknownPrice > 0 && <div className="mt-2 text-slate-400">* ยังไม่รู้ราคา {m.unknownPrice} เล่ม</div>}
                       </div>
                     )}
                   </div>
@@ -92,25 +95,6 @@ export function BudgetChart({ months }: { months: MonthBudget[] }) {
             </div>
           </div>
 
-          <table className="sr-only">
-            <caption>งบที่ต้องเตรียมรายเดือน</caption>
-            <thead>
-              <tr>
-                <th>เดือน</th>
-                <th>จำนวนเล่ม</th>
-                <th>ยอดเงิน</th>
-              </tr>
-            </thead>
-            <tbody>
-              {months.map((m) => (
-                <tr key={m.month}>
-                  <td>{monthLabel(m.month, { month: "long", year: "numeric" })}</td>
-                  <td>{m.count}</td>
-                  <td>{baht(m.total)}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
         </>
       )}
     </section>

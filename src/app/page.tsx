@@ -3,9 +3,10 @@ import { Suspense } from "react";
 import { connection } from "next/server";
 import { GuestButton } from "@/components/GuestButton";
 import { SearchBox } from "@/components/SearchBox";
-import { CardGridSkeleton, CountdownBadge, Cover, EditionCard, FormatBadge } from "@/components/ui";
+import { CardGridSkeleton, CountdownBadge, Cover, EditionCard, FormatBadge, PublisherName } from "@/components/ui";
 import { getCurrentUser } from "@/lib/auth";
 import { getRecentVolumes, getUpcomingVolumes, searchEditions, todayInBangkok } from "@/lib/data";
+import { realFirst } from "@/lib/sample-data";
 import { baht, thaiDate } from "@/lib/format";
 import type { UpcomingVolume } from "@/lib/types";
 
@@ -80,8 +81,17 @@ async function CoverMarquee() {
         {rows.map((row, i) => (
           <div key={i} className="flex w-max gap-3 animate-marquee" style={{ animationDirection: i ? "reverse" : "normal" }}>
             {[...row, ...row].map((s, j) => (
+              // ชุดแรกเห็นทันทีตอนเปิดหน้า (เป็นภาพ LCP) จึงโหลดเลย ชุดที่ซ้ำไว้ต่อท้ายให้เลื่อนวนค่อยโหลดทีหลัง
               // eslint-disable-next-line @next/next/no-img-element
-              <img key={j} src={s.cover_url!} alt="" loading="lazy" className="h-36 w-24 rounded-lg object-cover shadow-lg" />
+              <img
+                key={j}
+                src={s.cover_url!}
+                alt=""
+                loading={j < row.length ? "eager" : "lazy"}
+                fetchPriority={j < row.length ? "high" : "low"}
+                decoding="async"
+                className="h-36 w-24 rounded-lg object-cover shadow-lg"
+              />
             ))}
           </div>
         ))}
@@ -137,7 +147,7 @@ function VolumeList({ volumes, today }: { volumes: UpcomingVolume[]; today: stri
               <div className="truncate font-medium">
                 {v.series.title_th} <span className="text-slate-400">เล่ม {v.number}</span>
               </div>
-              <div className="text-xs text-slate-400">{v.publisher.name}</div>
+              <div className="text-xs text-slate-400"><PublisherName publisher={v.publisher} /></div>
             </div>
             <FormatBadge format={v.format} />
             <div className="hidden w-20 text-right text-sm text-slate-400 sm:block">{baht(v.price)}</div>
@@ -151,7 +161,7 @@ function VolumeList({ volumes, today }: { volumes: UpcomingVolume[]; today: stri
 async function AllEditions() {
   await connection();
   const today = todayInBangkok();
-  const editions = await searchEditions();
+  const editions = realFirst(await searchEditions());
   return (
     <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-5">
       {editions.map((e) => (

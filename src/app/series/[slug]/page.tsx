@@ -6,7 +6,8 @@ import { markAllReleasedOwned, toggleFollow } from "@/app/actions";
 import { SubmitButton } from "@/components/buttons";
 import { CompletionWatcher, OwnedToggle } from "@/components/fx";
 import { ActionForm } from "@/components/toast";
-import { accentColor, Cover, FormatBadge, StalledBadge, VolumeSpines } from "@/components/ui";
+import { accentColor, Cover, FormatBadge, SampleBadge, StalledBadge, VolumeSpines } from "@/components/ui";
+import { isSamplePublisher, publisherLabel } from "@/lib/sample-data";
 import { getCurrentUser } from "@/lib/auth";
 import { getLibrary, type Library } from "@/lib/library";
 import { getSeriesBySlug, todayInBangkok } from "@/lib/data";
@@ -63,7 +64,7 @@ async function SeriesDetail({ params }: { params: PageProps<"/series/[slug]">["p
             <div className="mt-3 flex flex-wrap gap-2 text-xs">
               {series.author && <Chip>ผู้แต่ง {series.author}</Chip>}
               {series.jp_volumes && <Chip>ต้นฉบับญี่ปุ่น {series.jp_volumes} เล่ม</Chip>}
-              <Chip>{editions.length > 1 ? `ฉบับไทย ${editions.length} ฉบับ` : editions[0]?.publisher.name}</Chip>
+              <Chip>{editions.length > 1 ? `ฉบับไทย ${editions.length} ฉบับ` : (editions[0] ? publisherLabel(editions[0].publisher) : "")}</Chip>
               {series.anilist_url && (
                 <a
                   href={series.anilist_url}
@@ -123,7 +124,8 @@ function EditionSection({
         />}
       <div className="mb-4 flex flex-wrap items-center gap-2">
         <FormatBadge format={edition.format} />
-        <h2 className="text-lg font-bold">{edition.publisher.name}</h2>
+        <h2 className="text-lg font-bold">{publisherLabel(edition.publisher)}</h2>
+        {isSamplePublisher(edition.publisher) && <SampleBadge long />}
         <span className="text-sm text-slate-400">· {statusLabel[edition.status]}</span>
         <StalledBadge edition={edition} today={today} />
         {/* มือถือ: ปุ่มลงมาเป็นแถวเต็มความกว้าง ปุ่มหลักยืดเท่ากัน และใช้ข้อความสั้นลงไม่ให้ตัดบรรทัด */}
@@ -205,7 +207,7 @@ function EditionSection({
         {edition.volumes.length > 0 && (
           <div className="flex flex-col gap-1.5">
             <VolumeSpines volumes={edition.volumes} today={today} owned={library?.owned ?? null} accent={accent} />
-            <p className="text-[11px] text-slate-500">
+            <p className="text-[11px] text-slate-400">
               {library ? "แท่งเขียว = มีแล้ว · เทา = ยังไม่มี · เส้นประ = ยังไม่ออก" : "หนึ่งแท่งต่อหนึ่งเล่ม · เส้นประ = ยังไม่ออก"}
             </p>
           </div>
@@ -235,7 +237,7 @@ function EditionSection({
                       href={v.source_url}
                       target="_blank"
                       rel="noopener noreferrer nofollow"
-                      className="ml-2 text-xs text-slate-500 hover:text-sky-400"
+                      className="ml-2 text-xs text-slate-400 hover:text-sky-400"
                       title="ดูประกาศของสำนักพิมพ์"
                     >
                       ที่มา ↗

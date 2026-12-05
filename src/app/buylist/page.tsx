@@ -5,7 +5,7 @@ import { connection } from "next/server";
 import { redirect } from "next/navigation";
 import { BudgetChart } from "@/components/budget-chart";
 import { BuyAllButton, BuyButton, BuylistProvider, OwnedLookup, type LookupSeries } from "@/components/buylist";
-import { Cover, FormatBadge } from "@/components/ui";
+import { Cover, FormatBadge, PublisherName } from "@/components/ui";
 import { getCurrentUser } from "@/lib/auth";
 import { buildBuylist, monthlyBudget, volumeState, type BuyGroup } from "@/lib/buylist";
 import { getShelfEditions, todayInBangkok } from "@/lib/data";
@@ -65,7 +65,7 @@ async function Buylist({ searchParams }: { searchParams: PageProps<"/buylist">["
         <Total label={`จะออกใน ${days} วัน`} count={totals.upcomingCount} price={totals.upcomingPrice} />
       </div>
       {totals.unknownPrice > 0 && (
-        <p className="-mt-5 text-xs text-slate-500">* มี {totals.unknownPrice} เล่มที่ยังไม่รู้ราคา ยอดรวมจริงอาจสูงกว่านี้</p>
+        <p className="-mt-5 text-xs text-slate-400">* มี {totals.unknownPrice} เล่มที่ยังไม่รู้ราคา ยอดรวมจริงอาจสูงกว่านี้</p>
       )}
 
       {library.followed.size === 0 ? (
@@ -122,7 +122,7 @@ function Section({ title, empty, groups, upcoming = false }: { title?: string; e
                   </Link>
                   <div className="flex flex-wrap items-center gap-2 text-xs text-slate-400">
                     <FormatBadge format={g.edition.format} />
-                    {g.edition.publisher.name}
+                    <PublisherName publisher={g.edition.publisher} />
                   </div>
                 </div>
                 <div className="text-right text-sm">

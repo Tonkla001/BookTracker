@@ -52,7 +52,8 @@ export function Bookshelf({ editions, owned, today }: { editions: EditionDetail[
             const have = owned.has(v.id);
             const h = 136 + ((v.number * 37) % 5) * 8;
             const d = Math.round(h * 0.68);
-            const label = `${edition.series.title_th} เล่ม ${v.number} · ${have ? "มีแล้ว" : "ยังขาด"}`;
+            // ขึ้นต้นด้วยข้อความเดียวกับที่เห็นบนสัน (ชื่อเรื่อง + เลขเล่ม) คนที่สั่งด้วยเสียงจะพูดตามที่เห็นได้ (WCAG 2.5.3)
+            const label = `${edition.series.title_th} ${v.number} · ${have ? "มีแล้ว" : "ยังขาด"}`;
             return (
               <li
                 key={v.id}
@@ -104,6 +105,7 @@ export function Bookshelf({ editions, owned, today }: { editions: EditionDetail[
                           {edition.series.title_th}
                         </span>
                       </span>
+                      {/* ช่องว่างนี้ไม่มีผลกับ layout แบบ flex แต่ทำให้ข้อความของลิงก์อ่านเป็น "ชื่อเรื่อง เลขเล่ม" ไม่ติดกัน */}{" "}
                       <span className="relative rounded-sm bg-black/55 px-0.5 text-[11px] font-black leading-tight">{v.number}</span>
                     </span>
                     <span className="front" style={{ background: tone.base }}>
@@ -112,7 +114,11 @@ export function Bookshelf({ editions, owned, today }: { editions: EditionDetail[
                         <img src={cover} alt="" loading="lazy" className="h-full w-full object-cover" />
                       )}
                       <span className="absolute inset-0 bg-gradient-to-r from-black/40 via-transparent to-white/10" />
-                      <span className="absolute bottom-1.5 right-1.5 rounded bg-black/70 px-1.5 text-[11px] font-bold text-white">#{v.number}</span>
+                      {/* เลขบนหน้าปกวาดด้วย CSS เพื่อไม่ให้เลขเล่มซ้ำสองครั้งในข้อความของลิงก์ */}
+                      <span
+                        data-n={`#${v.number}`}
+                        className="absolute bottom-1.5 right-1.5 rounded bg-black/70 px-1.5 text-[11px] font-bold text-white after:content-[attr(data-n)]"
+                      />
                     </span>
                     <span className="back" style={{ background: tone.dark }} />
                     <span className="pages" />
