@@ -21,6 +21,7 @@ const PATHS = {
       <circle cx="17" cy="19.5" r="1.5" />
     </>
   ),
+  megaphone: <path d="M4 10v4a1 1 0 0 0 1 1h3l6 4V5L8 9H5a1 1 0 0 0-1 1zM17.5 9a4 4 0 0 1 0 6M8 15l1 5h2.5l-1-5" />,
   bookmark: <path d="M6 3h12v18l-6-4-6 4z" />,
   check: (
     <>

@@ -204,6 +204,22 @@ describe("แอดมิน", () => {
     assert.equal((await set(user(ADMIN), null)).rows.length, 1);
   });
 
+  test("ใส่วันประกาศของฉบับได้เฉพาะเมื่อมีลิงก์ประกาศ ส่วนผู้ใช้ทั่วไปแก้ไม่ได้", async () => {
+    const set = (who: Who, date: string | null, url: string | null) =>
+      as(who, () =>
+        db.query("update thai_editions set announced_on = $1, announcement_url = $2 where id = 1 returning id", [date, url]),
+      );
+    assert.equal((await set(user(USER), "2026-11-01", "https://example.com/a")).rows.length, 0);
+    // ต้องมีทั้งวันที่และลิงก์ (http/https) หรือว่างทั้งคู่
+    await assert.rejects(set(user(ADMIN), "2026-11-01", null), /thai_editions_announcement_check/);
+    await assert.rejects(set(user(ADMIN), null, "https://example.com/a"), /thai_editions_announcement_check/);
+    await assert.rejects(set(user(ADMIN), "2026-11-01", "javascript:alert(1)"), /thai_editions_announcement_check/);
+    assert.equal((await set(user(ADMIN), "2026-11-01", "https://example.com/a")).rows.length, 1);
+    const r = await as(anon, () => db.query("select announced_on::text, announcement_url from thai_editions where id = 1"));
+    assert.deepEqual(r.rows, [{ announced_on: "2026-11-01", announcement_url: "https://example.com/a" }]);
+    assert.equal((await set(user(ADMIN), null, null)).rows.length, 1);
+  });
+
   test("ลบฉบับที่เพิ่มซ้ำได้ ของที่ผูกกับฉบับหายตาม ส่วนผู้ใช้ทั่วไปลบไม่ได้", async () => {
     const e = (await db.query<{ id: number }>("insert into thai_editions (series_id, publisher_id, format) values (1, 1, 'ln') returning id")).rows[0].id;
     const v = (await db.query<{ id: number }>("insert into volumes (edition_id, number) values ($1, 1) returning id", [e])).rows[0].id;

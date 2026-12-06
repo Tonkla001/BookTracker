@@ -22,14 +22,19 @@ export const series: Series[] = [
   { id: 6, slug: "frieren", anilist_id: 118586, title_th: "คำอธิษฐานในวันที่จากลา Frieren", title_en: "Frieren" },
 ];
 
+// announced_on: วันที่ประกาศฉบับไทย (สมมติ) ใช้ในหน้าประกาศใหม่ ลิงก์ประกาศของข้อมูลตัวอย่างชี้ไป example.com
+const announced = (id: number, date: string) => ({ announced_on: date, announcement_url: `https://example.com/sample-announcement/${id}` });
+
 export const editions: Edition[] = [
   { id: 1, series_id: 1, publisher_id: 1, format: "manga", status: "ongoing" },
   { id: 2, series_id: 2, publisher_id: 2, format: "manga", status: "ongoing" },
-  { id: 3, series_id: 3, publisher_id: 3, format: "ln", status: "ongoing" },
-  { id: 4, series_id: 3, publisher_id: 1, format: "manga", status: "ongoing" },
+  { id: 3, series_id: 3, publisher_id: 3, format: "ln", status: "ongoing", ...announced(3, "2023-11-10") },
+  { id: 4, series_id: 3, publisher_id: 1, format: "manga", status: "ongoing", ...announced(4, "2025-12-18") },
   { id: 5, series_id: 4, publisher_id: 2, format: "manga", status: "completed" },
   { id: 6, series_id: 5, publisher_id: 3, format: "ln", status: "ongoing" },
   { id: 7, series_id: 6, publisher_id: 1, format: "manga", status: "ongoing" },
+  // เรื่องที่เพิ่งประกาศ เล่ม 1 ยังไม่วางขาย
+  { id: 8, series_id: 5, publisher_id: 2, format: "manga", status: "ongoing", ...announced(8, "2026-11-28") },
 ];
 
 // สร้างรายการเล่มจากวันที่ที่กำหนด (null = ยังไม่ประกาศวัน) เลขเล่มเริ่มจาก first
@@ -63,4 +68,6 @@ export const volumes: Volume[] = [
   ...vols(5, 85, every("2021-01-15", 2, 23)),
   ...vols(6, 299, ["2025-10-25", "2026-03-28", "2026-08-22", "2026-12-26"], 20),
   ...vols(7, 90, ["2025-07-18", "2025-10-17", "2026-01-16", "2026-04-17", "2026-07-17", "2026-10-16", "2027-01-15"], 8),
+  // เรื่องที่เพิ่งประกาศ (ต่อท้ายไว้ id เล่มเดิมจะได้ไม่เลื่อน)
+  ...vols(8, 95, ["2027-01-22", null]),
 ];

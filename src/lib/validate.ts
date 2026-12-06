@@ -124,6 +124,9 @@ export interface NewEdition {
   status: EditionStatus;
   /** AniList ของฉบับนี้ ถ้าต้นฉบับต่างจากของเรื่อง (null = ใช้ของเรื่อง) */
   anilist_id: number | null;
+  /** วันที่สำนักพิมพ์ประกาศฉบับนี้ และลิงก์ประกาศ (ว่างทั้งคู่ หรือมีทั้งคู่) */
+  announced_on: string | null;
+  announcement_url: string | null;
 }
 
 /** อ่าน AniList ID ที่เว้นว่างได้: ได้ตัวเลข, null ถ้าว่าง หรือใส่ข้อความใน errors ถ้าไม่ใช่ตัวเลข */
@@ -145,6 +148,38 @@ export function parseEditionAniList(get: Get): Result<{ id: number; anilist_id: 
   const anilist_id = optionalAniListId(get, "anilistId", errors);
   if (Object.keys(errors).length) return { ok: false, errors };
   return { ok: true, data: { id, anilist_id } };
+}
+
+export interface EditionAnnouncement {
+  announced_on: string | null;
+  announcement_url: string | null;
+}
+
+/**
+ * วันประกาศกับลิงก์ประกาศของฉบับ: ว่างทั้งคู่ = ยังไม่ขึ้นหน้าประกาศใหม่, มีวันที่ต้องมีลิงก์ทางการด้วย (ฐานข้อมูลเช็กซ้ำ)
+ * วันที่รับหลายรูปแบบเหมือนช่องใส่หลายเล่ม เช่น 2026-12-15 หรือ 15 ธ.ค. 2569
+ */
+function announcement(get: Get, errors: Record<string, string>): EditionAnnouncement {
+  const rawDate = get("announcedOn");
+  const announcement_url = get("announcementUrl");
+  let announced_on: string | null = null;
+  if (rawDate) {
+    announced_on = parseFlexibleDate(rawDate);
+    if (!announced_on) errors.announcedOn = "วันที่ไม่ถูกต้อง";
+  }
+  if (announcement_url && !isHttpUrl(announcement_url)) errors.announcementUrl = "ลิงก์ต้องขึ้นต้นด้วย https://";
+  if (rawDate && !announcement_url) errors.announcementUrl = "กรุณาใส่ลิงก์ประกาศของสำนักพิมพ์";
+  if (announcement_url && !rawDate) errors.announcedOn = "กรุณาใส่วันที่ประกาศ";
+  return { announced_on, announcement_url };
+}
+
+/** แอดมินตั้งวันประกาศและลิงก์ประกาศของฉบับที่มีอยู่แล้ว (ว่างทั้งคู่ = เอาออกจากหน้าประกาศใหม่) */
+export function parseEditionAnnouncement(get: Get): Result<{ id: number } & EditionAnnouncement> {
+  const errors: Record<string, string> = {};
+  const id = int(get, "editionId", 1, Number.MAX_SAFE_INTEGER, errors, "ฉบับ");
+  const data = announcement(get, errors);
+  if (Object.keys(errors).length) return { ok: false, errors };
+  return { ok: true, data: { id, ...data } };
 }
 
 const FORMATS: Format[] = ["manga", "ln"];
@@ -184,9 +219,13 @@ export function parseNewEdition(get: Get): Result<NewEdition> {
   const status = (get("status") ?? "ongoing") as EditionStatus;
   if (!STATUSES.includes(status)) errors.status = "สถานะไม่ถูกต้อง";
   const anilist_id = optionalAniListId(get, "editionAnilistId", errors);
+  const { announced_on, announcement_url } = announcement(get, errors);
 
   if (Object.keys(errors).length) return { ok: false, errors };
-  return { ok: true, data: { series_id, new_series, publisher_id, new_publisher, format, status, anilist_id } };
+  return {
+    ok: true,
+    data: { series_id, new_series, publisher_id, new_publisher, format, status, anilist_id, announced_on, announcement_url },
+  };
 }
 
 // ---------- ใส่ข้อมูลหลายเล่มพร้อมกัน (แอดมิน) ----------

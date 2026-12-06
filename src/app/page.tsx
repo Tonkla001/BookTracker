@@ -1,12 +1,13 @@
 import Link from "next/link";
 import { Suspense } from "react";
 import { connection } from "next/server";
+import { AnnouncementList } from "@/components/announcements";
 import { GuestButton } from "@/components/GuestButton";
 import { SearchBox } from "@/components/SearchBox";
 import { CardGridSkeleton, CountdownBadge, Cover, EditionCard, FormatBadge, PublisherName } from "@/components/ui";
 import { getCurrentUser } from "@/lib/auth";
 import { getFollowedForCards } from "@/lib/library";
-import { getRecentVolumes, getUpcomingVolumes, searchEditions, todayInBangkok } from "@/lib/data";
+import { getAnnouncements, getRecentVolumes, getUpcomingVolumes, searchEditions, todayInBangkok } from "@/lib/data";
 import { realFirst } from "@/lib/sample-data";
 import { baht, thaiDate } from "@/lib/format";
 import type { UpcomingVolume } from "@/lib/types";
@@ -18,13 +19,25 @@ export default function Home() {
         <Suspense>
           <CoverMarquee />
         </Suspense>
-        <h1 className="text-3xl font-bold sm:text-4xl">เล่มต่อไปออกเมื่อไร?</h1>
+        <h1 className="text-3xl font-bold sm:text-4xl">สนพ. ไหนประกาศเรื่องใหม่อะไรบ้าง?</h1>
         <p className="max-w-xl text-blue-100">
-          ติดตามมังงะและไลท์โนเวลฉบับแปลไทยในที่เดียว ดูวันวางขาย เช็กเล่มที่ยังขาด และรู้ว่าเรื่องไหนยังไม่มีข่าวเล่มต่อไป
+          รวมประกาศมังงะและไลท์โนเวลฉบับแปลไทยของแต่ละสำนักพิมพ์ไว้ในที่เดียว ทุกรายการมีลิงก์กลับไปที่ประกาศทางการ
         </p>
         <SearchBox />
         <Suspense>
           <GuestCta />
+        </Suspense>
+      </section>
+
+      <section>
+        <div className="mb-4 flex items-baseline justify-between">
+          <h2 className="text-xl font-bold">ประกาศล่าสุด</h2>
+          <Link href="/announcements" className="text-sm text-blue-400 hover:underline">
+            ดูประกาศทั้งหมด →
+          </Link>
+        </div>
+        <Suspense fallback={<div className="h-48 skeleton rounded-xl" />}>
+          <LatestAnnouncements />
         </Suspense>
       </section>
 
@@ -101,6 +114,14 @@ async function GuestCta() {
       <span>ดูชั้นหนังสือ เล่มที่ขาด และรายการต้องซื้อ ด้วยบัญชีทดลอง</span>
     </div>
   );
+}
+
+/** ประกาศเรื่องใหม่ 5 รายการล่าสุด (หน้าเต็มอยู่ที่ /announcements) */
+async function LatestAnnouncements() {
+  await connection();
+  const latest = await getAnnouncements(5);
+  if (latest.length === 0) return <p className="text-slate-400">ยังไม่มีประกาศเรื่องใหม่</p>;
+  return <AnnouncementList editions={latest} today={todayInBangkok()} />;
 }
 
 async function Upcoming() {

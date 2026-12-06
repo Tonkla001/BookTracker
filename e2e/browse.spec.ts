@@ -41,6 +41,22 @@ test("ลิงก์เกี่ยวกับและติดต่อท�
   await expect(page.getByRole("heading", { level: 2, name: "สำหรับสำนักพิมพ์" })).toBeVisible();
 });
 
+test("หน้าประกาศใหม่: เรียงจากประกาศล่าสุด กรองตามสำนักพิมพ์ และมีลิงก์ประกาศทางการ", async ({ page }) => {
+  await page.goto("/");
+  await page.getByRole("link", { name: "ดูประกาศทั้งหมด →" }).click();
+  await expect(page.getByRole("heading", { level: 1, name: "ประกาศเรื่องใหม่" })).toBeVisible();
+  const items = page.getByRole("main").getByRole("listitem");
+  await expect(items).toHaveCount(3);
+  // ล่าสุดก่อน: รีเซทชีวิตฯ ฉบับมังงะ (ประกาศ 28 พ.ย. 2569)
+  await expect(items.first()).toContainText("รีเซทชีวิต");
+  await expect(items.first().getByRole("link", { name: /ประกาศของ รีเซทชีวิต/ })).toHaveAttribute("href", /^https:\/\//);
+
+  await page.getByRole("navigation", { name: "กรองตามสำนักพิมพ์" }).getByRole("link", { name: /ฟ้าใส/ }).click();
+  await expect(page).toHaveURL(/publisher=3/);
+  await expect(items).toHaveCount(1);
+  await expect(items.first()).toContainText("หมอยาตำรับโคมแดง");
+});
+
 test("ปฏิทินเปลี่ยนเดือนได้", async ({ page }) => {
   await page.goto("/calendar?m=2026-12");
   await expect(page.getByRole("heading", { name: /ธันวาคม 2569/ })).toBeVisible();

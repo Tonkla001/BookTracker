@@ -1,7 +1,14 @@
 "use client";
 
 import { useActionState, useEffect, useId, useRef, useState } from "react";
-import { deleteEdition, deleteVolume, updateEditionAniList, updateVolume, type FormState } from "@/app/submission-actions";
+import {
+  deleteEdition,
+  deleteVolume,
+  updateEditionAniList,
+  updateEditionAnnouncement,
+  updateVolume,
+  type FormState,
+} from "@/app/submission-actions";
 import { SubmitButton } from "./buttons";
 import { toast } from "./toast";
 
@@ -30,6 +37,7 @@ const updateWithToast = withToast(updateVolume);
 const deleteWithToast = withToast(deleteVolume);
 const editionAniListWithToast = withToast(updateEditionAniList);
 const deleteEditionWithToast = withToast(deleteEdition);
+const editionAnnouncementWithToast = withToast(updateEditionAnnouncement);
 
 /**
  * ปุ่มแก้ไข / ลบ เล่ม สำหรับแอดมิน อยู่ท้ายแถวในตารางเล่มของหน้าเรื่อง
@@ -188,7 +196,7 @@ export function EditionAniListControl({ editionId, anilistId, label }: { edition
           <label className="flex flex-col gap-1 text-sm">
             AniList ID
             <span className="text-xs text-slate-400">
-              ตัวเลขท้ายลิงก์ anilist.co/manga/… ใส่เมื่อต้นฉบับของฉบับนี้ต่างจากของเรื่อง เว้นว่าง = ใช้ปกของเรื่อง
+              ตัวเลขท้ายลิงก์ anilist.co/manga/… ใส่เมื่อต้นฉบับของฉบับนี้ต่างจากของเรื่อง เว้นว่าง = ใช้ของเรื่อง
             </span>
             <input
               name="anilistId"
@@ -198,6 +206,94 @@ export function EditionAniListControl({ editionId, anilistId, label }: { edition
               className={inputClass}
             />
             {failed?.errors?.anilistId && <span className="text-xs text-red-300">{failed.errors.anilistId}</span>}
+          </label>
+          {failed && !failed.errors && (
+            <p role="alert" className="rounded-lg bg-red-500/10 p-2 text-sm text-red-300">
+              {failed.message}
+            </p>
+          )}
+          <div className="mt-1 flex gap-2">
+            <SubmitButton className="flex-1 rounded-lg bg-blue-600 px-4 py-2 text-sm font-semibold text-white hover:bg-blue-700">
+              บันทึก
+            </SubmitButton>
+            <button
+              type="button"
+              onClick={() => dialog.current?.close()}
+              className="rounded-lg border border-slate-700 px-4 py-2 text-sm hover:bg-slate-800"
+            >
+              ยกเลิก
+            </button>
+          </div>
+        </form>
+      </dialog>
+    </>
+  );
+}
+
+/**
+ * ปุ่มแอดมินใส่วันที่สำนักพิมพ์ประกาศฉบับนี้และลิงก์ประกาศ ฉบับที่มีวันประกาศจะขึ้นในหน้าประกาศใหม่
+ * ว่างทั้งคู่ = เอาออกจากหน้านั้น (ฝั่งเซิร์ฟเวอร์และฐานข้อมูลเช็กว่ามีวันที่ต้องมีลิงก์)
+ */
+export function EditionAnnouncementControl({
+  editionId,
+  announcedOn,
+  announcementUrl,
+  label,
+}: {
+  editionId: number;
+  announcedOn: string | null;
+  announcementUrl: string | null;
+  label: string;
+}) {
+  const dialog = useRef<HTMLDialogElement>(null);
+  const [state, action] = useActionState(editionAnnouncementWithToast, null);
+  const ids = useId();
+
+  useEffect(() => {
+    if (state?.ok) dialog.current?.close();
+  }, [state]);
+  const failed = state && !state.ok ? state : null;
+
+  return (
+    <>
+      <button
+        type="button"
+        onClick={() => dialog.current?.showModal()}
+        aria-label={`ตั้งวันประกาศของ ${label}`}
+        className="rounded-lg px-2 py-1.5 text-sm text-slate-400 hover:bg-slate-800 hover:text-slate-100"
+      >
+        {announcedOn ? "ประกาศ ✓" : "วันประกาศ"}
+      </button>
+      <dialog ref={dialog} aria-labelledby={`${ids}-title`} className={dialogClass}>
+        <form action={action} className="flex flex-col gap-3 text-left">
+          <h2 id={`${ids}-title`} className="text-lg font-bold">
+            วันประกาศของ {label}
+          </h2>
+          <p className="text-xs text-slate-400">ใส่แล้วฉบับนี้ขึ้นในหน้าประกาศใหม่ เว้นว่างทั้งสองช่อง = เอาออกจากหน้านั้น</p>
+          <input type="hidden" name="editionId" value={editionId} />
+          <label className="flex flex-col gap-1 text-sm">
+            วันที่สำนักพิมพ์ประกาศ
+            <input
+              name="announcedOn"
+              type="date"
+              defaultValue={failed?.values?.announcedOn ?? announcedOn ?? ""}
+              aria-invalid={!!failed?.errors?.announcedOn}
+              className={inputClass}
+            />
+            {failed?.errors?.announcedOn && <span className="text-xs text-red-300">{failed.errors.announcedOn}</span>}
+          </label>
+          <label className="flex flex-col gap-1 text-sm">
+            ลิงก์ประกาศทางการ
+            <input
+              name="announcementUrl"
+              type="url"
+              inputMode="url"
+              placeholder="https://"
+              defaultValue={failed?.values?.announcementUrl ?? announcementUrl ?? ""}
+              aria-invalid={!!failed?.errors?.announcementUrl}
+              className={inputClass}
+            />
+            {failed?.errors?.announcementUrl && <span className="text-xs text-red-300">{failed.errors.announcementUrl}</span>}
           </label>
           {failed && !failed.errors && (
             <p role="alert" className="rounded-lg bg-red-500/10 p-2 text-sm text-red-300">

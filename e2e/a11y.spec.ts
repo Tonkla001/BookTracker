@@ -21,7 +21,7 @@ async function expectNoViolations(page: Page) {
   expect(summary, summary.join("\n")).toEqual([]);
 }
 
-const publicPages = ["/", "/search", "/calendar", "/series/apothecary-diaries", "/login", "/about", "/privacy"];
+const publicPages = ["/", "/announcements", "/search", "/calendar", "/series/apothecary-diaries", "/login", "/about", "/privacy"];
 
 for (const path of publicPages) {
   test(`a11y: ${path}`, async ({ page }) => {

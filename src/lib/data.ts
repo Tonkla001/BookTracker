@@ -137,6 +137,35 @@ async function getSeriesBySlugRaw(
   return { series: s as Series, editions: sortVolumes(data as EditionDetail[]) };
 }
 
+/**
+ * ฉบับไทยที่สำนักพิมพ์ประกาศ (มีวันประกาศและลิงก์ประกาศ) เรียงจากประกาศล่าสุด
+ * ฐานข้อมูลที่ยังไม่ได้รัน migration 0008 ยังไม่มีคอลัมน์ announced_on: คืนรายการว่าง หน้าเว็บอื่นยังใช้ได้ตามปกติ
+ */
+async function getAnnouncementsRaw(limit: number): Promise<EditionDetail[]> {
+  if (!supabase) {
+    return sample.editions
+      .filter((e) => e.announced_on)
+      .sort((a, b) => b.announced_on!.localeCompare(a.announced_on!) || b.id - a.id)
+      .slice(0, limit)
+      .map((e) => sampleEdition(e.id));
+  }
+  const { data, error } = await supabase
+    .from("thai_editions")
+    .select(EDITION_SELECT)
+    .not("announced_on", "is", null)
+    .order("announced_on", { ascending: false })
+    .order("id", { ascending: false })
+    .limit(limit);
+  if (error) {
+    if (error.code === "42703" || /announced_on/.test(error.message)) {
+      console.error("[announcements] ฐานข้อมูลยังไม่มีคอลัมน์ announced_on: รัน supabase/migrations/0008_edition_announcement.sql");
+      return [];
+    }
+    throw error;
+  }
+  return sortVolumes(data as EditionDetail[]);
+}
+
 /** เล่มที่วางขายตั้งแต่วันที่ from ไปอีก days วัน เรียงตามวันวางขาย */
 export async function getUpcomingVolumes(from: string, days = 60): Promise<UpcomingVolume[]> {
   return getVolumesBetween(from, addDays(from, days));
@@ -178,7 +207,7 @@ async function getVolumesBetweenRaw(from: string, to: string): Promise<UpcomingV
 }
 
 // ---------- เติมข้อมูลจาก AniList ----------
-// ฟังก์ชันด้านบนดึงข้อมูลจากฐานข้อมูลอย่างเดียว ส่วนด้านล่างนี้เติมปก ชื่อญี่ปุ่น ผู้แต่ง ฯลฯ
+// ฟังก์ชันด้านบนดึงข้อมูลจากฐานข้อมูลอย่างเดียว ส่วนด้านล่างนี้เติมชื่อญี่ปุ่น ผู้แต่ง และจำนวนเล่มญี่ปุ่น
 // จาก AniList ก่อนส่งให้หน้าเว็บ (ดึงทีเดียวหลายเรื่อง และ cache ไว้ 1 วัน)
 
 /** ข้อมูล AniList ของหลาย ID ในคำขอเดียว (เรียง ID ก่อน ให้ชุดเดียวกันใช้ cache เดียวกัน) */
@@ -228,6 +257,11 @@ export async function getSeriesBySlug(slug: string): Promise<{ series: Series; e
     series,
     editions: editions.map((e) => ({ ...e, series: e.anilist_id ? mergeEditionAniList(series, info[e.anilist_id]) : series })),
   };
+}
+
+/** ฉบับไทยที่สำนักพิมพ์ประกาศ เรียงจากประกาศล่าสุด (หน้าประกาศใหม่ และส่วนประกาศล่าสุดในหน้าแรก) */
+export async function getAnnouncements(limit = 100): Promise<EditionDetail[]> {
+  return withAniList(real(await getAnnouncementsRaw(limit)), editionOwnAniList);
 }
 
 /** เล่มที่วางขายระหว่างวันที่ from ถึง to (รวมทั้งสองวัน) เรียงตามวันวางขาย ใช้ในหน้าแรกและปฏิทิน */

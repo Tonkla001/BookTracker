@@ -2,11 +2,11 @@ import { ImageResponse } from "next/og";
 import { loadThaiFont } from "@/lib/og-font";
 
 // รูปที่ขึ้นเป็นการ์ดพรีวิวเวลาแชร์ลิงก์ใน LINE, Facebook, LinkedIn, Discord
-export const alt = "NextVol: ติดตามมังงะและไลท์โนเวลฉบับแปลไทย";
+export const alt = "NextVol: รวมประกาศมังงะและไลท์โนเวลฉบับแปลไทย";
 export const size = { width: 1200, height: 630 };
 export const contentType = "image/png";
 
-const THAI_LINE = "เล่มต่อไปออกเมื่อไร? ติดตามมังงะและไลท์โนเวลฉบับแปลไทย";
+const THAI_LINE = "สนพ. ไหนประกาศเรื่องใหม่อะไรบ้าง? รวมประกาศมังงะและไลท์โนเวลฉบับแปลไทย";
 const EN_LINE = "Release calendar · Bookshelf · Buylist";
 
 const SPINES = [

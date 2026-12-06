@@ -11,7 +11,12 @@ import { isSamplePublisher, publisherLabel } from "@/lib/sample-data";
 import { getCurrentUser } from "@/lib/auth";
 import { getLibrary, type Library } from "@/lib/library";
 import { getVolumeOwnerCounts, isAdmin } from "@/lib/submissions";
-import { EditionAniListControl, EditionDeleteControl, VolumeAdminControls } from "@/components/volume-admin";
+import {
+  EditionAniListControl,
+  EditionAnnouncementControl,
+  EditionDeleteControl,
+  VolumeAdminControls,
+} from "@/components/volume-admin";
 import { getSeriesBySlug, todayInBangkok } from "@/lib/data";
 import { baht, formatLabel, statusLabel, thaiDate } from "@/lib/format";
 import { checkStalled } from "@/lib/stalled";
@@ -147,6 +152,12 @@ function EditionSection({
         {/* ปุ่มแอดมินแยกแถวบนมือถือ ไม่ให้แถวปุ่มหลัก (ห้ามตัดบรรทัด) ล้นจนปุ่มติดตามถูกตัด */}
         {owners && (
           <div className="flex w-full items-center gap-1 whitespace-nowrap sm:ml-auto sm:w-auto">
+            <EditionAnnouncementControl
+              editionId={edition.id}
+              announcedOn={edition.announced_on ?? null}
+              announcementUrl={edition.announcement_url ?? null}
+              label={`${edition.series.title_th} (${formatLabel[edition.format]})`}
+            />
             <EditionAniListControl
               editionId={edition.id}
               anilistId={edition.anilist_id ?? null}
@@ -209,6 +220,20 @@ function EditionSection({
           )}
         </div>
       </div>
+
+      {edition.announced_on && edition.announcement_url && (
+        <p className="-mt-2 mb-4 text-sm text-slate-400">
+          สำนักพิมพ์ประกาศเมื่อ {thaiDate(edition.announced_on)} ·{" "}
+          <a
+            href={edition.announcement_url}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="text-blue-400 underline-offset-2 hover:underline"
+          >
+            ดูประกาศ ↗
+          </a>
+        </p>
+      )}
 
       <div className="mb-4 grid grid-cols-3 gap-2 text-sm sm:gap-3">
         <Stat

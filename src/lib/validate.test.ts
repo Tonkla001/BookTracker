@@ -6,6 +6,7 @@ import {
   safeNextPath,
   parseNewEdition,
   parseEditionAniList,
+  parseEditionAnnouncement,
   parseVolumeEdit,
   parseVolumeSubmission,
   slugify,
@@ -79,8 +80,36 @@ test("เพิ่มฉบับไทยของเรื่องใหม�
       format: "manga",
       status: "ongoing",
       anilist_id: null,
+      announced_on: null,
+      announcement_url: null,
     },
   });
+});
+
+test("วันประกาศของฉบับ: ต้องมีลิงก์ประกาศคู่กันเสมอ หรือว่างทั้งคู่", () => {
+  const url = "https://www.phoenixnext.com/news/1";
+  assert.deepEqual(parseEditionAnnouncement(from({ editionId: "3", announcedOn: "15 ธ.ค. 2569", announcementUrl: url })), {
+    ok: true,
+    data: { id: 3, announced_on: "2026-12-15", announcement_url: url },
+  });
+  assert.deepEqual(parseEditionAnnouncement(from({ editionId: "3" })), {
+    ok: true,
+    data: { id: 3, announced_on: null, announcement_url: null },
+  });
+  const errorsOf = (o: Record<string, string>) => {
+    const r = parseEditionAnnouncement(from({ editionId: "3", ...o }));
+    return r.ok ? [] : Object.keys(r.errors).sort();
+  };
+  assert.deepEqual(errorsOf({ announcedOn: "2026-12-15" }), ["announcementUrl"]);
+  assert.deepEqual(errorsOf({ announcementUrl: url }), ["announcedOn"]);
+  assert.deepEqual(errorsOf({ announcedOn: "31/02/2026", announcementUrl: url }), ["announcedOn"]);
+  assert.deepEqual(errorsOf({ announcedOn: "2026-12-15", announcementUrl: "javascript:alert(1)" }), ["announcementUrl"]);
+
+  // ฟอร์มเพิ่มฉบับใช้กฎเดียวกัน
+  const added = parseNewEdition(from({ seriesId: "5", publisherId: "2", format: "manga", announcedOn: "2026-12-01", announcementUrl: url }));
+  assert.equal(added.ok, true);
+  if (added.ok) assert.deepEqual([added.data.announced_on, added.data.announcement_url], ["2026-12-01", url]);
+  assert.equal(parseNewEdition(from({ seriesId: "5", publisherId: "2", format: "manga", announcedOn: "2026-12-01" })).ok, false);
 });
 
 test("ฉบับไทยใส่ AniList ของตัวเองได้ (เช่นมังงะของเรื่องที่ผูกกับนิยาย)", () => {

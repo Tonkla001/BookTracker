@@ -5,9 +5,11 @@ import { usePathname } from "next/navigation";
 import { Suspense } from "react";
 import { Icon, type IconName } from "./icons";
 
-const LINKS: { href: string; label: string; icon: IconName; mobileOnly?: boolean }[] = [
+// แถบล่างของมือถือมีที่ 5 ช่อง: "ทุกเรื่อง" ไม่อยู่ในแถบล่าง (ค้นหาได้จากกล่องค้นหาในหน้าแรก)
+const LINKS: { href: string; label: string; icon: IconName; mobileOnly?: boolean; desktopOnly?: boolean }[] = [
   { href: "/", label: "หน้าแรก", icon: "home", mobileOnly: true },
-  { href: "/search", label: "ทุกเรื่อง", icon: "search" },
+  { href: "/announcements", label: "ประกาศใหม่", icon: "megaphone" },
+  { href: "/search", label: "ทุกเรื่อง", icon: "search", desktopOnly: true },
   { href: "/calendar", label: "ปฏิทิน", icon: "calendar" },
   { href: "/shelf", label: "ชั้นหนังสือ", icon: "shelf" },
   { href: "/buylist", label: "ต้องซื้อ", icon: "cart" },
@@ -65,7 +67,7 @@ export const BottomNav = withPathname(function BottomNav({ pathname }) {
       className="fixed inset-x-0 bottom-0 z-30 border-t border-slate-800 bg-black/90 pb-[env(safe-area-inset-bottom)] backdrop-blur md:hidden"
     >
       <ul className="grid grid-cols-5">
-        {LINKS.map((l) => {
+        {LINKS.filter((l) => !l.desktopOnly).map((l) => {
           const active = isActive(pathname, l.href);
           return (
             <li key={l.href}>

@@ -16,14 +16,15 @@ insert into series (id, slug, anilist_id, title_th, title_en, title_jp, author, 
   (5, 're-zero', 85737, 'รีเซทชีวิต ฝ่าวิกฤตต่างโลก', 'Re:Zero', null, null, null, null),
   (6, 'frieren', 118586, 'คำอธิษฐานในวันที่จากลา Frieren', 'Frieren', null, null, null, null);
 
-insert into thai_editions (id, series_id, publisher_id, format, status) overriding system value values
-  (1, 1, 1, 'manga', 'ongoing'),
-  (2, 2, 2, 'manga', 'ongoing'),
-  (3, 3, 3, 'ln', 'ongoing'),
-  (4, 3, 1, 'manga', 'ongoing'),
-  (5, 4, 2, 'manga', 'completed'),
-  (6, 5, 3, 'ln', 'ongoing'),
-  (7, 6, 1, 'manga', 'ongoing');
+insert into thai_editions (id, series_id, publisher_id, format, status, announced_on, announcement_url) overriding system value values
+  (1, 1, 1, 'manga', 'ongoing', null, null),
+  (2, 2, 2, 'manga', 'ongoing', null, null),
+  (3, 3, 3, 'ln', 'ongoing', '2023-11-10', 'https://example.com/sample-announcement/3'),
+  (4, 3, 1, 'manga', 'ongoing', '2025-12-18', 'https://example.com/sample-announcement/4'),
+  (5, 4, 2, 'manga', 'completed', null, null),
+  (6, 5, 3, 'ln', 'ongoing', null, null),
+  (7, 6, 1, 'manga', 'ongoing', null, null),
+  (8, 5, 2, 'manga', 'ongoing', '2026-11-28', 'https://example.com/sample-announcement/8');
 
 insert into volumes (id, edition_id, number, release_date, price) overriding system value values
   (1, 1, 101, '2024-09-15', 85),
@@ -83,7 +84,9 @@ insert into volumes (id, edition_id, number, release_date, price) overriding sys
   (55, 7, 11, '2026-04-17', 90),
   (56, 7, 12, '2026-07-17', 90),
   (57, 7, 13, '2026-10-16', 90),
-  (58, 7, 14, '2027-01-15', 90);
+  (58, 7, 14, '2027-01-15', 90),
+  (59, 8, 1, '2027-01-22', 95),
+  (60, 8, 2, null, 95);
 
 select setval(pg_get_serial_sequence('publishers', 'id'), (select max(id) from publishers));
 select setval(pg_get_serial_sequence('series', 'id'), (select max(id) from series));

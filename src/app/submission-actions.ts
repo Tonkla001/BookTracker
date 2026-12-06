@@ -5,7 +5,7 @@ import { refresh, revalidatePath } from "next/cache";
 import { getCurrentUser } from "@/lib/auth";
 import { isAdmin } from "@/lib/submissions";
 import { getServerSupabase, isDemoMode } from "@/lib/supabase";
-import { isHttpUrl, parseEditionAniList, parseIdList, parseNewEdition, parseVolumeBatch, parseVolumeEdit, parseVolumeSubmission, reader } from "@/lib/validate";
+import { isHttpUrl, parseEditionAniList, parseEditionAnnouncement, parseIdList, parseNewEdition, parseVolumeBatch, parseVolumeEdit, parseVolumeSubmission, reader } from "@/lib/validate";
 
 export type FormState = {
   ok: boolean;
@@ -159,12 +159,17 @@ export async function addEdition(_prev: FormState, formData: FormData): Promise<
     publisher_id: publisherId,
     format: d.format,
     status: d.status,
-    // ใส่เฉพาะเมื่อกรอก ฐานข้อมูลที่ยังไม่ได้รัน migration 0007 จะยังเพิ่มฉบับแบบไม่ใส่ได้
+    // ใส่เฉพาะเมื่อกรอก ฐานข้อมูลที่ยังไม่ได้รัน migration 0007/0008 จะยังเพิ่มฉบับแบบไม่ใส่ได้
     ...(d.anilist_id ? { anilist_id: d.anilist_id } : {}),
+    ...(d.announced_on ? { announced_on: d.announced_on, announcement_url: d.announcement_url } : {}),
   });
   if (error) {
     console.error("[addEdition]", error.code, error.message);
-    return { ok: false, message: missingEditionAniListColumn(error) ?? "เพิ่มฉบับไทยไม่สำเร็จ", values: valuesOf(formData) };
+    return {
+      ok: false,
+      message: missingEditionAniListColumn(error) ?? missingAnnouncementColumns(error) ?? "เพิ่มฉบับไทยไม่สำเร็จ",
+      values: valuesOf(formData),
+    };
   }
   if (!slug) {
     const { data } = await supabase.from("series").select("slug").eq("id", seriesId!).single();
@@ -179,6 +184,36 @@ function missingEditionAniListColumn(error: { code?: string; message: string }):
   return error.code === "PGRST204" || /anilist_id/.test(error.message)
     ? "ฐานข้อมูลยังไม่มีช่อง AniList ของฉบับ: รัน supabase/migrations/0007_edition_anilist.sql ใน SQL Editor ก่อน"
     : null;
+}
+
+/** ฐานข้อมูลจริงยังไม่มีคอลัมน์วันประกาศของฉบับ (ยังไม่ได้รัน migration 0008) */
+function missingAnnouncementColumns(error: { code?: string; message: string }): string | null {
+  return /announced_on|announcement_url/.test(error.message)
+    ? "ฐานข้อมูลยังไม่มีช่องวันประกาศ: รัน supabase/migrations/0008_edition_announcement.sql ใน SQL Editor ก่อน"
+    : null;
+}
+
+/** แอดมินตั้งวันประกาศและลิงก์ประกาศของฉบับ (ปุ่มในหน้าเรื่อง) ว่างทั้งคู่ = เอาออกจากหน้าประกาศใหม่ */
+export async function updateEditionAnnouncement(_prev: FormState, formData: FormData): Promise<FormState> {
+  const denied = await adminError();
+  if (denied) return { ok: false, message: denied };
+  const parsed = parseEditionAnnouncement(reader(formData));
+  if (!parsed.ok) return { ok: false, message: "กรุณาแก้ข้อมูลที่ไฮไลต์ไว้", errors: parsed.errors, values: valuesOf(formData) };
+  const { id, announced_on, announcement_url } = parsed.data;
+
+  const supabase = await getServerSupabase();
+  const { data, error } = await supabase
+    .from("thai_editions")
+    .update({ announced_on, announcement_url })
+    .eq("id", id)
+    .select("id");
+  if (error) {
+    console.error("[updateEditionAnnouncement]", id, error.code, error.message);
+    return { ok: false, message: missingAnnouncementColumns(error) ?? `บันทึกไม่สำเร็จ: ${error.message}`, values: valuesOf(formData) };
+  }
+  if (data.length === 0) return { ok: false, message: "ไม่พบฉบับนี้ อาจถูกลบไปแล้ว ลองรีเฟรชหน้า" };
+  refresh();
+  return { ok: true, message: announced_on ? "บันทึกวันประกาศแล้ว ฉบับนี้ขึ้นในหน้าประกาศใหม่" : "เอาฉบับนี้ออกจากหน้าประกาศใหม่แล้ว" };
 }
 
 /** แอดมินตั้ง AniList ของฉบับที่มีอยู่แล้ว (ปุ่มในหน้าเรื่อง) ช่องว่าง = กลับไปใช้ของเรื่อง */
@@ -197,7 +232,7 @@ export async function updateEditionAniList(_prev: FormState, formData: FormData)
   }
   if (data.length === 0) return { ok: false, message: "ไม่พบฉบับนี้ อาจถูกลบไปแล้ว ลองรีเฟรชหน้า" };
   refresh();
-  return { ok: true, message: anilist_id ? `ฉบับนี้ใช้ปกจาก AniList ${anilist_id} แล้ว` : "ฉบับนี้กลับไปใช้ปกของเรื่องแล้ว" };
+  return { ok: true, message: anilist_id ? `ฉบับนี้ใช้จำนวนเล่มญี่ปุ่นจาก AniList ${anilist_id} แล้ว` : "ฉบับนี้กลับไปใช้ข้อมูลต้นฉบับของเรื่องแล้ว" };
 }
 
 /**

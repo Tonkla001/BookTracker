@@ -289,7 +289,7 @@ export function AddEditionForm({
       <Field
         label="AniList ID ของฉบับนี้ (ไม่บังคับ)"
         name="editionAnilistId"
-        hint="ใส่เมื่อต้นฉบับของฉบับนี้เป็นคนละรายการกับของเรื่อง เช่นเรื่องผูกกับนิยาย แต่ฉบับนี้เป็นมังงะ จะได้ปกและจำนวนเล่มญี่ปุ่นของมังงะ"
+        hint="ใส่เมื่อต้นฉบับของฉบับนี้เป็นคนละรายการกับของเรื่อง เช่นเรื่องผูกกับนิยาย แต่ฉบับนี้เป็นมังงะ จะได้จำนวนเล่มญี่ปุ่นของมังงะ"
         error={err.editionAnilistId}
       >
         <input
@@ -301,6 +301,36 @@ export function AddEditionForm({
           className={input}
         />
       </Field>
+
+      <div className="grid gap-4 sm:grid-cols-2">
+        <Field
+          label="วันที่สำนักพิมพ์ประกาศ (ไม่บังคับ)"
+          name="announcedOn"
+          hint="ใส่แล้วฉบับนี้ขึ้นในหน้าประกาศใหม่ ต้องใส่ลิงก์ประกาศด้วย"
+          error={err.announcedOn}
+        >
+          <input
+            id="announcedOn"
+            name="announcedOn"
+            type="date"
+            defaultValue={v.announcedOn}
+            aria-invalid={!!err.announcedOn}
+            className={input}
+          />
+        </Field>
+        <Field label="ลิงก์ประกาศทางการ" name="announcementUrl" error={err.announcementUrl}>
+          <input
+            id="announcementUrl"
+            name="announcementUrl"
+            type="url"
+            inputMode="url"
+            placeholder="https://"
+            defaultValue={v.announcementUrl}
+            aria-invalid={!!err.announcementUrl}
+            className={input}
+          />
+        </Field>
+      </div>
 
       <SubmitButton className={primary}>เพิ่มฉบับไทย</SubmitButton>
       <Status state={status.visible} />

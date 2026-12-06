@@ -18,15 +18,15 @@ const siteUrl = process.env.VERCEL_PROJECT_PRODUCTION_URL
   ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}`
   : "http://localhost:3000";
 
-const description = "เช็กวันวางขายเล่มใหม่ เล่มไหนมีแล้ว เล่มไหนขาด และเรื่องไหนยังไม่มีข่าวเล่มต่อไป";
+const description = "รวมประกาศมังงะและไลท์โนเวลฉบับแปลไทยเรื่องใหม่ของแต่ละสำนักพิมพ์ พร้อมลิงก์ประกาศทางการ";
 
 export const metadata: Metadata = {
   metadataBase: new URL(siteUrl),
-  title: "NextVol – ติดตามมังงะและไลท์โนเวลฉบับแปลไทย",
+  title: "NextVol – รวมประกาศมังงะและไลท์โนเวลฉบับแปลไทย",
   description,
   openGraph: {
     siteName: "NextVol",
-    title: "NextVol – ติดตามมังงะและไลท์โนเวลฉบับแปลไทย",
+    title: "NextVol – รวมประกาศมังงะและไลท์โนเวลฉบับแปลไทย",
     description,
     locale: "th_TH",
     type: "website",

@@ -21,7 +21,7 @@ const sql = [
   "-- สร้างอัตโนมัติจาก src/data/sample.ts ห้ามแก้ไฟล์นี้โดยตรง",
   insert("publishers", publishers, ["id", "name", "website"]),
   insert("series", series, ["id", "slug", "anilist_id", "title_th", "title_en", "title_jp", "author", "cover_url", "jp_volumes"]),
-  insert("thai_editions", editions, ["id", "series_id", "publisher_id", "format", "status"]),
+  insert("thai_editions", editions, ["id", "series_id", "publisher_id", "format", "status", "announced_on", "announcement_url"]),
   insert("volumes", volumes, ["id", "edition_id", "number", "release_date", "price"]),
   // ให้ id ที่สร้างใหม่ต่อจากข้อมูลตัวอย่าง
   ...["publishers", "series", "thai_editions", "volumes"].map(
