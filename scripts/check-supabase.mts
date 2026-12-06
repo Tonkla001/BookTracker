@@ -72,16 +72,28 @@ if (!series.error) {
   if (live.error) {
     report(false, "ตรวจโครงสร้างฐานข้อมูลได้", "รัน supabase/migrations/0005_schema_fingerprint.sql ใน SQL Editor ก่อน");
   } else {
-    const expected = await fingerprint(await createLocalDb());
+    const local = await createLocalDb();
+    const expected = await fingerprint(local);
+    await local.close();
     const diff = diffFingerprints(expected, live.data as FingerprintRow[]);
-    const label = { missing: "ไม่มีในฐานข้อมูลจริง", different: "ไม่ตรงกับ repo", extra: "มีในฐานข้อมูลจริงแต่ไม่มีใน migrations" };
-    const lines = diff.map((d) => {
-      const file = d.problem === "extra" ? null : migrationFor(d.item);
-      return `${d.item}: ${label[d.problem]}${file ? ` (รัน supabase/migrations/${file})` : ""}`;
+    // ของที่ขาดหรือต่างจาก repo ทำให้เว็บทำงานผิดได้ ถือว่าไม่ผ่าน
+    // ของที่มีเกินมา (เช่นฟังก์ชันที่ Supabase หรือใครสร้างไว้เอง) ไม่ทำให้เว็บพัง แค่เตือนให้ไปดู
+    const label = { missing: "ไม่มีในฐานข้อมูลจริง", different: "ไม่ตรงกับ repo" };
+    const wrong = diff.filter((d) => d.problem !== "extra");
+    const extra = diff.filter((d) => d.problem === "extra");
+    const lines = wrong.map((d) => {
+      const file = migrationFor(d.item);
+      return `${d.item}: ${label[d.problem as keyof typeof label]}${file ? ` (รัน supabase/migrations/${file} ซ้ำ)` : ""}`;
     });
-    report(diff.length === 0, `โครงสร้างฐานข้อมูลตรงกับ supabase/migrations (${expected.length} รายการ)`, lines.join("\n     "));
+    report(wrong.length === 0, `โครงสร้างฐานข้อมูลตรงกับ supabase/migrations (${expected.length} รายการ)`, lines.join("\n     "));
+    if (extra.length > 0) {
+      console.log(
+        `⚠️  มีในฐานข้อมูลจริงแต่ไม่มีใน migrations (ไม่ได้ทำให้เว็บพัง ลองดูใน SQL Editor ว่ามาจากไหน):\n${extra.map((d) => `   - ${d.item}`).join("\n")}`,
+      );
+    }
   }
 }
 
 console.log(failed ? "\nยังมีจุดที่ต้องแก้" : "\nเชื่อม Supabase เรียบร้อย 🎉 รัน npm run dev ใหม่ได้เลย");
-process.exit(failed ? 1 : 0);
+// ตั้ง exitCode แทน process.exit() ให้ Node ปิดการเชื่อมต่อที่ค้างเองก่อนจบ (process.exit ทันทีทำให้ libuv บน Windows error)
+process.exitCode = failed ? 1 : 0;
