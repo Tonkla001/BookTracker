@@ -1,8 +1,9 @@
--- สร้างอัตโนมัติจาก schema.sql + admin.sql + account.sql + seed.sql (npm run seed:generate) ห้ามแก้ไฟล์นี้โดยตรง
+-- สร้างอัตโนมัติจาก supabase/migrations/* + seed.sql (npm run seed:generate) ห้ามแก้ไฟล์นี้โดยตรง
+-- สำหรับฐานข้อมูลใหม่เท่านั้น ฐานข้อมูลที่มีตารางแล้วให้รันเฉพาะ migration ที่ยังไม่ได้รัน (npm run check:supabase บอกได้)
 
--- ตารางฐานข้อมูลสำหรับ Supabase (PostgreSQL)
--- วิธีใช้: เปิด Supabase Dashboard > SQL Editor แล้ววางไฟล์นี้ทั้งไฟล์ กด Run
--- จากนั้นรัน seed.sql เพื่อใส่ข้อมูลตัวอย่าง
+-- ===== supabase/migrations/0001_schema.sql =====
+-- 0001: ตารางหลักและ Row Level Security
+-- ฐานข้อมูลใหม่ไม่ต้องรันไฟล์นี้เอง ใช้ supabase/setup.sql ที่รวมทุก migration ไว้แล้ว
 
 create table publishers (
   id          bigint generated always as identity primary key,
@@ -61,7 +62,7 @@ create table owned_volumes (
   primary key (user_id, volume_id)
 );
 
--- ตาราง submissions, admins และสิทธิ์แอดมิน อยู่ในไฟล์ admin.sql
+-- ตาราง submissions, admins และสิทธิ์แอดมิน อยู่ใน 0002_admin.sql
 
 -- Row Level Security: ทุกคนอ่านข้อมูลหนังสือได้ แต่ข้อมูลส่วนตัวเห็นเฉพาะเจ้าของ
 alter table publishers    enable row level security;
@@ -87,9 +88,9 @@ grant usage on schema public to anon, authenticated;
 grant select on publishers, series, thai_editions, volumes to anon, authenticated;
 grant select, insert, update, delete on follows, owned_volumes to authenticated;
 
--- ระบบผู้ใช้ส่งข้อมูลเล่มใหม่ + แอดมินอนุมัติ
--- ใช้กับฐานข้อมูลที่รัน setup.sql ไปแล้ว: เปิด Supabase > SQL Editor วางไฟล์นี้ทั้งไฟล์ แล้วกด Run (รันซ้ำได้)
--- (ถ้าสร้างฐานข้อมูลใหม่จาก setup.sql ล่าสุด ไฟล์นั้นรวมส่วนนี้ไว้แล้ว ไม่ต้องรันอีก)
+-- ===== supabase/migrations/0002_admin.sql =====
+-- 0002: ระบบผู้ใช้ส่งข้อมูลเล่มใหม่ + แอดมินอนุมัติ
+-- รันซ้ำได้ ไม่ลบข้อมูลเดิม
 
 -- 1) ลิงก์ประกาศต้นทางของแต่ละเล่ม (เช่นโพสต์ของสำนักพิมพ์) ให้ผู้ใช้กดไปตรวจสอบเองได้
 alter table volumes add column if not exists source_url text;
@@ -194,9 +195,9 @@ create policy "admin write" on volumes       for all to authenticated using ((se
 grant insert, update, delete on publishers, series, thai_editions, volumes to authenticated;
 grant usage on all sequences in schema public to authenticated;
 
--- ผู้ใช้ลบบัญชีตัวเอง + ลิงก์ปฏิทินส่วนตัว (.ics)
--- ใช้กับฐานข้อมูลที่รัน setup.sql ไปแล้ว: เปิด Supabase > SQL Editor วางไฟล์นี้ทั้งไฟล์ แล้วกด Run (รันซ้ำได้ ไม่ลบข้อมูลเดิม)
--- (ถ้าสร้างฐานข้อมูลใหม่จาก setup.sql ล่าสุด ไฟล์นั้นรวมส่วนนี้ไว้แล้ว ไม่ต้องรันอีก)
+-- ===== supabase/migrations/0003_account.sql =====
+-- 0003: ผู้ใช้ลบบัญชีตัวเอง + ลิงก์ปฏิทินส่วนตัว (.ics)
+-- รันซ้ำได้ ไม่ลบข้อมูลเดิม
 
 -- 1) ลบบัญชีของตัวเอง
 -- เว็บไม่มีคีย์ service_role จึงลบแถวใน auth.users เองไม่ได้ ใช้ฟังก์ชัน security definer ที่ลบได้เฉพาะบัญชีของคนที่เรียกเท่านั้น
@@ -237,6 +238,108 @@ $$;
 
 revoke execute on function calendar_feed_editions(uuid) from public;
 grant execute on function calendar_feed_editions(uuid) to anon, authenticated;
+
+-- ===== supabase/migrations/0004_fix_review_functions.sql =====
+-- 0004: แก้ error "column reference "note" is ambiguous" ตอนกดอนุมัติ/ไม่อนุมัติในหน้า /admin
+-- สาเหตุ: ฟังก์ชันในฐานข้อมูลจริงเป็นเวอร์ชันที่เขียน note เฉย ๆ ซึ่งชนกับคอลัมน์ submissions.note
+-- ไฟล์นี้สร้างฟังก์ชันทั้งสองใหม่ให้ตรงกับ 0002_admin.sql (เขียน approve_submission.note / reject_submission.note ชัดเจน)
+-- รันซ้ำได้ ไม่แตะข้อมูลคำขอหรือเล่มใด ๆ
+
+create or replace function approve_submission(submission_id bigint, note text default null)
+returns void language plpgsql security definer set search_path = ''
+as $$
+declare s public.submissions;
+begin
+  if not public.is_admin() then raise exception 'admin only'; end if;
+  select * into s from public.submissions where id = submission_id and status = 'pending' for update;
+  if not found then raise exception 'submission % is not pending', submission_id; end if;
+
+  insert into public.volumes (edition_id, number, release_date, price, source_url)
+  values (s.edition_id, s.volume_number, s.release_date, s.price, s.source_url)
+  on conflict (edition_id, number) do update
+    set release_date = coalesce(excluded.release_date, public.volumes.release_date),
+        price        = coalesce(excluded.price, public.volumes.price),
+        source_url   = excluded.source_url;
+
+  update public.submissions
+    set status = 'approved', reviewed_at = now(), review_note = nullif(trim(approve_submission.note), '')
+    where id = submission_id;
+end $$;
+
+create or replace function reject_submission(submission_id bigint, note text default null)
+returns void language plpgsql security definer set search_path = ''
+as $$
+begin
+  if not public.is_admin() then raise exception 'admin only'; end if;
+  update public.submissions
+    set status = 'rejected', reviewed_at = now(), review_note = nullif(trim(reject_submission.note), '')
+    where id = submission_id and status = 'pending';
+  if not found then raise exception 'submission % is not pending', submission_id; end if;
+end $$;
+
+-- ฟังก์ชันเหล่านี้เรียกจากเว็บได้เฉพาะคนที่ล็อกอิน (ข้างในเช็กอีกชั้นว่าเป็นแอดมิน)
+revoke execute on function is_admin(), approve_submission(bigint, text), reject_submission(bigint, text) from public, anon;
+grant execute on function is_admin(), approve_submission(bigint, text), reject_submission(bigint, text) to authenticated;
+
+
+-- ===== supabase/migrations/0005_schema_fingerprint.sql =====
+-- 0005: ลายนิ้วมือของโครงสร้างฐานข้อมูล ใช้ตรวจว่าฐานข้อมูลจริงตรงกับไฟล์ใน supabase/migrations ไหม
+-- npm run check:supabase จะเทียบผลของฟังก์ชันนี้กับฐานข้อมูลจำลองที่สร้างจาก migrations ในเครื่อง
+-- แล้วบอกว่าฟังก์ชัน คอลัมน์ policy หรือ constraint ตัวไหนไม่ตรง (เคยมีฟังก์ชันอนุมัติในฐานข้อมูลจริงเป็นรุ่นเก่าโดยไม่มีใครรู้)
+-- คืนแค่ชื่อของสิ่งต่าง ๆ กับค่า md5 ไม่มีข้อมูลผู้ใช้ และโค้ด SQL ทั้งหมดอยู่ใน repo อยู่แล้ว จึงให้คนที่ไม่ได้ล็อกอินเรียกได้
+-- รันซ้ำได้
+
+create or replace function schema_fingerprint()
+returns table (item text, hash text)
+language sql stable security definer set search_path = ''
+as $$
+  -- ฟังก์ชัน: เนื้อโค้ด (ยุบช่องว่างก่อน กันความต่างของการขึ้นบรรทัด) security definer, search_path, ชนิดที่คืน และใครเรียกได้
+  select 'function ' || p.proname || '(' || pg_catalog.pg_get_function_identity_arguments(p.oid) || ')',
+         md5(concat_ws('|',
+           btrim(regexp_replace(p.prosrc, '\s+', ' ', 'g')),
+           p.prosecdef,
+           array_to_string(p.proconfig, ','),
+           pg_catalog.pg_get_function_result(p.oid),
+           pg_catalog.has_function_privilege('anon', p.oid, 'execute'),
+           pg_catalog.has_function_privilege('authenticated', p.oid, 'execute')))
+  from pg_catalog.pg_proc p
+  where p.pronamespace = 'public'::regnamespace
+  union all
+  -- คอลัมน์: ชนิดข้อมูล และห้ามว่างไหม
+  select 'column ' || c.relname || '.' || a.attname,
+         md5(concat_ws('|', pg_catalog.format_type(a.atttypid, a.atttypmod), a.attnotnull))
+  from pg_catalog.pg_class c
+  join pg_catalog.pg_attribute a on a.attrelid = c.oid and a.attnum > 0 and not a.attisdropped
+  where c.relnamespace = 'public'::regnamespace and c.relkind = 'r'
+  union all
+  -- ตาราง: เปิด Row Level Security ไหม
+  select 'table ' || c.relname, md5(concat_ws('|', c.relrowsecurity, c.relforcerowsecurity))
+  from pg_catalog.pg_class c
+  where c.relnamespace = 'public'::regnamespace and c.relkind = 'r'
+  union all
+  -- policy ของ RLS: ใช้กับใคร คำสั่งไหน และเงื่อนไข
+  select 'policy ' || pol.tablename || ' "' || pol.policyname || '"',
+         md5(concat_ws('|', pol.permissive, pol.roles::text, pol.cmd, pol.qual, pol.with_check))
+  from pg_catalog.pg_policies pol
+  where pol.schemaname = 'public'
+  union all
+  -- constraint: check, unique, foreign key, primary key
+  -- (not null ดูจากคอลัมน์แล้ว PostgreSQL 18 ขึ้นไปเก็บเป็น constraint ด้วย จึงข้ามไป ให้เทียบกับรุ่นเก่าได้)
+  select 'constraint ' || c.relname || '.' || con.conname, md5(pg_catalog.pg_get_constraintdef(con.oid))
+  from pg_catalog.pg_constraint con
+  join pg_catalog.pg_class c on c.oid = con.conrelid
+  where c.relnamespace = 'public'::regnamespace and con.contype <> 'n'
+  union all
+  -- trigger ที่สร้างเอง
+  select 'trigger ' || c.relname || '.' || t.tgname, md5(pg_catalog.pg_get_triggerdef(t.oid))
+  from pg_catalog.pg_trigger t
+  join pg_catalog.pg_class c on c.oid = t.tgrelid
+  where c.relnamespace = 'public'::regnamespace and not t.tgisinternal
+  order by 1
+$$;
+
+revoke execute on function schema_fingerprint() from public;
+grant execute on function schema_fingerprint() to anon, authenticated;
 
 -- สร้างอัตโนมัติจาก src/data/sample.ts ห้ามแก้ไฟล์นี้โดยตรง
 insert into publishers (id, name, website) overriding system value values

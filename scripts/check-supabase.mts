@@ -1,6 +1,7 @@
 // ตรวจว่าเชื่อม Supabase ถูกต้องหรือยัง
 // รัน: npm run check:supabase
 import { createClient } from "@supabase/supabase-js";
+import { createLocalDb, diffFingerprints, fingerprint, migrationFor, type FingerprintRow } from "./local-db.mts";
 
 const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
 const key = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
@@ -45,9 +46,9 @@ if (!series.error) {
   const write = await supabase.from("follows").insert({ user_id: "00000000-0000-0000-0000-000000000000", edition_id: 1 });
   report(!!write.error, "คนที่ไม่ได้ล็อกอินเขียนข้อมูลผู้ใช้ไม่ได้ (RLS ทำงาน)", "อันตราย: เปิด Row Level Security ให้ตาราง follows");
 
-  // ---- ระบบแจ้งข้อมูล + แอดมิน (supabase/admin.sql) ----
+  // ---- ระบบแจ้งข้อมูล + แอดมิน (supabase/migrations/0002_admin.sql) ----
   const source = await supabase.from("volumes").select("source_url").limit(1);
-  report(!source.error, "มีคอลัมน์ลิงก์ที่มาของเล่ม (source_url)", "ยังไม่ได้รัน supabase/admin.sql ใน SQL Editor");
+  report(!source.error, "มีคอลัมน์ลิงก์ที่มาของเล่ม (source_url)", "ยังไม่ได้รัน supabase/migrations/0002_admin.sql ใน SQL Editor");
 
   const subs = await supabase.from("submissions").select("id").limit(1);
   report(!!subs.error || (subs.data?.length ?? 0) === 0, "คนที่ไม่ได้ล็อกอินอ่านข้อมูลที่ผู้ใช้ส่งไม่ได้", "อันตราย: ตรวจ RLS ของตาราง submissions");
@@ -64,6 +65,22 @@ if (!series.error) {
 
   const approve = await supabase.rpc("approve_submission", { submission_id: 1 });
   report(!!approve.error, "คนที่ไม่ได้ล็อกอินกดอนุมัติไม่ได้", "อันตราย: ตรวจสิทธิ์ execute ของ approve_submission");
+
+  // ---- โครงสร้างฐานข้อมูลจริงตรงกับ supabase/migrations ไหม ----
+  // สร้างฐานข้อมูลจำลองจาก migrations ในเครื่อง แล้วเทียบลายนิ้วมือ (ฟังก์ชัน คอลัมน์ policy constraint) กับของจริง
+  const live = await supabase.rpc("schema_fingerprint");
+  if (live.error) {
+    report(false, "ตรวจโครงสร้างฐานข้อมูลได้", "รัน supabase/migrations/0005_schema_fingerprint.sql ใน SQL Editor ก่อน");
+  } else {
+    const expected = await fingerprint(await createLocalDb());
+    const diff = diffFingerprints(expected, live.data as FingerprintRow[]);
+    const label = { missing: "ไม่มีในฐานข้อมูลจริง", different: "ไม่ตรงกับ repo", extra: "มีในฐานข้อมูลจริงแต่ไม่มีใน migrations" };
+    const lines = diff.map((d) => {
+      const file = d.problem === "extra" ? null : migrationFor(d.item);
+      return `${d.item}: ${label[d.problem]}${file ? ` (รัน supabase/migrations/${file})` : ""}`;
+    });
+    report(diff.length === 0, `โครงสร้างฐานข้อมูลตรงกับ supabase/migrations (${expected.length} รายการ)`, lines.join("\n     "));
+  }
 }
 
 console.log(failed ? "\nยังมีจุดที่ต้องแก้" : "\nเชื่อม Supabase เรียบร้อย 🎉 รัน npm run dev ใหม่ได้เลย");

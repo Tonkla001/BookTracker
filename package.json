@@ -9,6 +9,7 @@
     "lint": "eslint",
     "seed:generate": "node scripts/generate-seed.mts",
     "test": "node --test src/**/*.test.ts",
+    "test:sql": "node --test supabase/tests/*.test.mts",
     "test:e2e": "playwright test",
     "check:supabase": "node --env-file-if-exists=.env.local scripts/check-supabase.mts"
   },
@@ -21,6 +22,7 @@
   },
   "devDependencies": {
     "@axe-core/playwright": "^4.14.1",
+    "@electric-sql/pglite": "^0.6.1",
     "@playwright/test": "^1.65.2",
     "@tailwindcss/turbopack": "4.3.3",
     "@types/node": "^20",

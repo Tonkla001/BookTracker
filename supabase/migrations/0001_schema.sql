@@ -1,6 +1,5 @@
--- ตารางฐานข้อมูลสำหรับ Supabase (PostgreSQL)
--- วิธีใช้: เปิด Supabase Dashboard > SQL Editor แล้ววางไฟล์นี้ทั้งไฟล์ กด Run
--- จากนั้นรัน seed.sql เพื่อใส่ข้อมูลตัวอย่าง
+-- 0001: ตารางหลักและ Row Level Security
+-- ฐานข้อมูลใหม่ไม่ต้องรันไฟล์นี้เอง ใช้ supabase/setup.sql ที่รวมทุก migration ไว้แล้ว
 
 create table publishers (
   id          bigint generated always as identity primary key,
@@ -59,7 +58,7 @@ create table owned_volumes (
   primary key (user_id, volume_id)
 );
 
--- ตาราง submissions, admins และสิทธิ์แอดมิน อยู่ในไฟล์ admin.sql
+-- ตาราง submissions, admins และสิทธิ์แอดมิน อยู่ใน 0002_admin.sql
 
 -- Row Level Security: ทุกคนอ่านข้อมูลหนังสือได้ แต่ข้อมูลส่วนตัวเห็นเฉพาะเจ้าของ
 alter table publishers    enable row level security;

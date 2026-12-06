@@ -1,6 +1,6 @@
--- แก้ error "column reference "note" is ambiguous" ตอนกดอนุมัติ/ไม่อนุมัติในหน้า /admin
+-- 0004: แก้ error "column reference "note" is ambiguous" ตอนกดอนุมัติ/ไม่อนุมัติในหน้า /admin
 -- สาเหตุ: ฟังก์ชันในฐานข้อมูลจริงเป็นเวอร์ชันที่เขียน note เฉย ๆ ซึ่งชนกับคอลัมน์ submissions.note
--- ไฟล์นี้สร้างฟังก์ชันทั้งสองใหม่ให้ตรงกับ setup.sql (เขียน approve_submission.note / reject_submission.note ชัดเจน)
+-- ไฟล์นี้สร้างฟังก์ชันทั้งสองใหม่ให้ตรงกับ 0002_admin.sql (เขียน approve_submission.note / reject_submission.note ชัดเจน)
 -- รันซ้ำได้ ไม่แตะข้อมูลคำขอหรือเล่มใด ๆ
 
 create or replace function approve_submission(submission_id bigint, note text default null)
@@ -39,8 +39,3 @@ end $$;
 revoke execute on function is_admin(), approve_submission(bigint, text), reject_submission(bigint, text) from public, anon;
 grant execute on function is_admin(), approve_submission(bigint, text), reject_submission(bigint, text) to authenticated;
 
--- ตรวจผล: ทั้งสองแถวต้องขึ้น fixed = true
-select p.proname as function_name,
-       pg_get_functiondef(p.oid) ~ (p.proname || '\.note') as fixed
-from pg_proc p
-where p.pronamespace = 'public'::regnamespace and p.proname in ('approve_submission', 'reject_submission');

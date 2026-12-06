@@ -213,7 +213,7 @@ async function CalendarSync({ user }: { user: CurrentUser | null }) {
         <div className="flex flex-col gap-2 rounded-xl bg-slate-800/40 p-4">
           <h3 className="text-sm font-semibold">สมัครรับ (อัปเดตเอง)</h3>
           {feed.status === "demo" && <p className="text-sm text-slate-400">ใช้ได้เมื่อตั้งค่า Supabase แล้ว (โหมดทดลองใช้ได้แค่ดาวน์โหลด)</p>}
-          {feed.status === "setup" && <p className="text-sm text-slate-400">ยังไม่พร้อมใช้งาน ผู้ดูแลต้องรัน supabase/account.sql ก่อน</p>}
+          {feed.status === "setup" && <p className="text-sm text-slate-400">ยังไม่พร้อมใช้งาน ผู้ดูแลต้องรัน supabase/migrations/0003_account.sql ก่อน</p>}
           {feed.status === "none" && (
             <>
               <p className="text-sm text-slate-400">ได้ลิงก์ส่วนตัวไปวางในแอปปฏิทิน เล่มใหม่หรือวันที่เลื่อนจะอัปเดตตามเอง</p>

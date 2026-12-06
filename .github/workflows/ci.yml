@@ -1,4 +1,4 @@
-# ตรวจโค้ดทุกครั้งที่ push หรือเปิด pull request: lint, เช็ก type, รันเทสต์ ลอง build แล้วเปิดเว็บจริงด้วยเทสต์ e2e
+# ตรวจโค้ดทุกครั้งที่ push หรือเปิด pull request: lint, เช็ก type, รันเทสต์ (รวมเทสต์ SQL) ลอง build แล้วเปิดเว็บจริงด้วยเทสต์ e2e
 # ตอน build ไม่ได้ใส่คีย์ Supabase จึงใช้ข้อมูลตัวอย่าง (โหมดทดลอง)
 name: CI
 
@@ -22,6 +22,8 @@ jobs:
       - run: npm run lint
       - run: npx next typegen && npx tsc --noEmit
       - run: npm test
+      # เทสต์ SQL: รัน supabase/migrations ในฐานข้อมูลจำลอง แล้วทดสอบสิทธิ์ (RLS) และฟังก์ชันอนุมัติ
+      - run: npm run test:sql
       - run: npm run build
 
       # เทสต์ end-to-end: เปิดเว็บที่ build แล้วใน Chromium กดใช้งานแบบผู้ใช้จริง

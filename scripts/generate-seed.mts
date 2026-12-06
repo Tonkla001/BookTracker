@@ -1,7 +1,8 @@
 // สร้างไฟล์ supabase/seed.sql จากข้อมูลตัวอย่างใน src/data/sample.ts
 // รัน: npm run seed:generate
-import { readFileSync, writeFileSync } from "node:fs";
+import { writeFileSync } from "node:fs";
 import { editions, publishers, series, volumes } from "../src/data/sample.ts";
+import { migrationFiles, readMigration } from "./local-db.mts";
 
 const q = (v: unknown): string => {
   if (v === null || v === undefined) return "null";
@@ -29,13 +30,16 @@ const sql = [
 ].join("\n");
 
 writeFileSync(new URL("../supabase/seed.sql", import.meta.url), sql + "\n");
-// setup.sql = schema + admin + account + seed ในไฟล์เดียว วางใน SQL Editor แล้วกด Run ครั้งเดียวจบ
-const schema = readFileSync(new URL("../supabase/schema.sql", import.meta.url), "utf8");
-const admin = readFileSync(new URL("../supabase/admin.sql", import.meta.url), "utf8");
-const account = readFileSync(new URL("../supabase/account.sql", import.meta.url), "utf8");
+// setup.sql = migrations ทั้งหมดตามลำดับ + seed ในไฟล์เดียว สำหรับฐานข้อมูลใหม่ วางใน SQL Editor แล้วกด Run ครั้งเดียวจบ
+const migrations = migrationFiles().map((f) => `-- ===== supabase/migrations/${f} =====\n${readMigration(f)}`);
 writeFileSync(
   new URL("../supabase/setup.sql", import.meta.url),
-  `-- สร้างอัตโนมัติจาก schema.sql + admin.sql + account.sql + seed.sql (npm run seed:generate) ห้ามแก้ไฟล์นี้โดยตรง\n\n${schema}\n${admin}\n${account}\n${sql}\n`,
+  `-- สร้างอัตโนมัติจาก supabase/migrations/* + seed.sql (npm run seed:generate) ห้ามแก้ไฟล์นี้โดยตรง
+-- สำหรับฐานข้อมูลใหม่เท่านั้น ฐานข้อมูลที่มีตารางแล้วให้รันเฉพาะ migration ที่ยังไม่ได้รัน (npm run check:supabase บอกได้)
+
+${migrations.join("\n")}
+${sql}
+`,
 );
 // reseed.sql = ลบข้อมูลเดิมทั้งหมด (รวมข้อมูลติดตามของผู้ใช้) แล้วใส่ข้อมูลตัวอย่างใหม่ ใช้กับฐานข้อมูลที่สร้างตารางไว้แล้ว
 writeFileSync(

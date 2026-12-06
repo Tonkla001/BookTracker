@@ -1,4 +1,4 @@
-// บัญชีผู้ใช้: ลบบัญชี และลิงก์ปฏิทินส่วนตัว (ตาราง/ฟังก์ชันอยู่ใน supabase/account.sql)
+// บัญชีผู้ใช้: ลบบัญชี และลิงก์ปฏิทินส่วนตัว (ตาราง/ฟังก์ชันอยู่ใน supabase/migrations/0003_account.sql)
 
 import { cookies } from "next/headers";
 import { createClient } from "@supabase/supabase-js";
@@ -8,7 +8,7 @@ import { getServerSupabase, isDemoMode, supabaseKey, supabaseUrl } from "./supab
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
-/** ยังไม่ได้รัน account.sql ในฐานข้อมูล (ไม่มีฟังก์ชันหรือตาราง) */
+/** ยังไม่ได้รัน 0003_account.sql ในฐานข้อมูล (ไม่มีฟังก์ชันหรือตาราง) */
 function missingSetup(error: { code?: string; message: string }) {
   return error.code === "PGRST202" || error.code === "PGRST205" || error.code === "42P01" || error.code === "42883";
 }
@@ -25,7 +25,7 @@ export async function deleteAccount(user: CurrentUser) {
   const supabase = await getServerSupabase();
   const { error } = await supabase.rpc("delete_my_account");
   if (error) {
-    if (missingSetup(error)) throw new AccountSetupError("ยังไม่ได้รัน supabase/account.sql");
+    if (missingSetup(error)) throw new AccountSetupError("ยังไม่ได้รัน supabase/migrations/0003_account.sql");
     throw error;
   }
   // บัญชีถูกลบแล้ว เซิร์ฟเวอร์อาจตอบว่าไม่รู้จัก token ไม่เป็นไร ขอแค่ลบ cookie ของ session ออก

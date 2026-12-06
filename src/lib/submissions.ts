@@ -27,7 +27,7 @@ export interface Submission {
 
 const SELECT = "*, edition:thai_editions(format, series(title_th, slug), publisher:publishers(name))";
 
-/** เป็นแอดมินไหม (ถ้ายังไม่ได้รัน admin.sql หรือเกิดข้อผิดพลาด ถือว่าไม่ใช่) */
+/** เป็นแอดมินไหม (ถ้ายังไม่ได้รัน 0002_admin.sql หรือเกิดข้อผิดพลาด ถือว่าไม่ใช่) */
 export async function isAdmin(user: CurrentUser | null): Promise<boolean> {
   if (!user || user.demo || isDemoMode) return false;
   const supabase = await getServerSupabase();
