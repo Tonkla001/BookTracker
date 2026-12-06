@@ -34,6 +34,13 @@ test("ลิงก์นโยบายความเป็นส่วนต�
   await expect(page.getByRole("heading", { level: 1, name: "นโยบายความเป็นส่วนตัว" })).toBeVisible();
 });
 
+test("ลิงก์เกี่ยวกับและติดต่อที่ท้ายเว็บ บอกช่องทางสำหรับสำนักพิมพ์", async ({ page }) => {
+  await page.goto("/");
+  await page.getByRole("contentinfo").getByRole("link", { name: "เกี่ยวกับและติดต่อ" }).click();
+  await expect(page.getByRole("heading", { level: 1, name: "เกี่ยวกับ NextVol" })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 2, name: "สำหรับสำนักพิมพ์" })).toBeVisible();
+});
+
 test("ปฏิทินเปลี่ยนเดือนได้", async ({ page }) => {
   await page.goto("/calendar?m=2026-12");
   await expect(page.getByRole("heading", { name: /ธันวาคม 2569/ })).toBeVisible();

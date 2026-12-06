@@ -5,6 +5,7 @@
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import * as sample from "@/data/sample";
 import { getAniListInfo, mergeAniList } from "./anilist";
+import { isSamplePublisher } from "./sample-data";
 import type { EditionDetail, Series, UpcomingVolume } from "./types";
 
 const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
@@ -12,6 +13,18 @@ const key = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
 const supabase: SupabaseClient | null = url && key ? createClient(url, key) : null;
 
 export const usingSampleData = supabase === null;
+
+/**
+ * เว็บจริง (ต่อ Supabase แล้ว) ซ่อนฉบับที่ใช้สำนักพิมพ์สมมติ "(ตัวอย่าง)" ทุกหน้า
+ * เพราะคนที่เปิดเว็บจริง (รวมถึงสำนักพิมพ์) อาจเข้าใจว่าเป็นข้อมูลจริง ถึงจะมีป้ายบอกก็ตาม
+ * โหมดทดลอง (ไม่มี Supabase ใช้ใน CI และ e2e) ยังแสดงตามเดิม
+ * ตั้ง SHOW_SAMPLE_DATA=1 ถ้าอยากให้เว็บจริงแสดงข้อมูลตัวอย่างอีกครั้ง (ข้อมูลไม่ได้ถูกลบ แค่ไม่แสดง)
+ */
+export const hideSampleData = supabase !== null && process.env.SHOW_SAMPLE_DATA !== "1";
+
+function real<T extends { publisher: { name: string } }>(items: T[]): T[] {
+  return hideSampleData ? items.filter((x) => !isSamplePublisher(x.publisher)) : items;
+}
 
 /** วันที่วันนี้ตามเวลาประเทศไทย รูปแบบ YYYY-MM-DD */
 export function todayInBangkok(now: Date = new Date()): string {
@@ -174,23 +187,26 @@ async function withAniList<T extends { series: Series }>(items: T[]): Promise<T[
 
 /** ค้นหาฉบับแปลไทยจากชื่อเรื่อง (ไทย อังกฤษ หรือญี่ปุ่น) ถ้าไม่ใส่คำค้นจะได้ทั้งหมด */
 export async function searchEditions(query = ""): Promise<EditionDetail[]> {
-  return withAniList(await searchEditionsRaw(query));
+  return withAniList(real(await searchEditionsRaw(query)));
 }
 
 /** ฉบับแปลไทยหลายฉบับจาก id (ใช้ในชั้นหนังสือ) */
 export async function getEditionsByIds(ids: number[]): Promise<EditionDetail[]> {
-  return withAniList(await getEditionsByIdsRaw(ids));
+  return withAniList(real(await getEditionsByIdsRaw(ids)));
 }
 
 /** ข้อมูลเรื่องจาก slug พร้อมฉบับแปลไทยทุกฉบับ */
 export async function getSeriesBySlug(slug: string): Promise<{ series: Series; editions: EditionDetail[] } | null> {
   const raw = await getSeriesBySlugRaw(slug);
   if (!raw) return null;
+  // เรื่องที่มีแต่ฉบับตัวอย่าง: บนเว็บจริงถือว่ายังไม่มีหน้านี้ (404) แทนที่จะเป็นหน้าว่าง
+  const editions = real(raw.editions);
+  if (editions.length === 0 && raw.editions.length > 0) return null;
   const [{ series }] = await withAniList([{ series: raw.series }]);
-  return { series, editions: raw.editions.map((e) => ({ ...e, series })) };
+  return { series, editions: editions.map((e) => ({ ...e, series })) };
 }
 
 /** เล่มที่วางขายระหว่างวันที่ from ถึง to (รวมทั้งสองวัน) เรียงตามวันวางขาย ใช้ในหน้าแรกและปฏิทิน */
 export async function getVolumesBetween(from: string, to: string): Promise<UpcomingVolume[]> {
-  return withAniList(await getVolumesBetweenRaw(from, to));
+  return withAniList(real(await getVolumesBetweenRaw(from, to)));
 }

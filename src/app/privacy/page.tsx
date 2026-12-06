@@ -73,7 +73,7 @@ export default function PrivacyPage() {
         <p>คุณมีสิทธิ์ขอดู ขอสำเนา แก้ไข และลบข้อมูลส่วนบุคคลของคุณ ซึ่งทำเองได้ทันทีในหน้า</p>
         <ul className="mt-2 list-disc space-y-2 pl-5">
           <li>
-            <Link href="/account" className="text-blue-400 hover:underline">
+            <Link href="/account" className="text-blue-400 underline underline-offset-2 hover:text-blue-300">
               บัญชีของฉัน
             </Link>{" "}
             ดาวน์โหลดข้อมูลทั้งหมดเป็นไฟล์ JSON หรือลบบัญชีพร้อมข้อมูลทั้งหมด
@@ -86,7 +86,7 @@ export default function PrivacyPage() {
       <Section title="ติดต่อ">
         <p>
           มีคำถามหรือต้องการใช้สิทธิ์เรื่องข้อมูลส่วนบุคคล ติดต่อผู้ดูแลได้ที่{" "}
-          <a href={REPO_ISSUES} target="_blank" rel="noopener noreferrer" className="text-blue-400 hover:underline">
+          <a href={REPO_ISSUES} target="_blank" rel="noopener noreferrer" className="text-blue-400 underline underline-offset-2 hover:text-blue-300">
             GitHub ของโปรเจกต์
           </a>{" "}
           (กรุณาอย่าโพสต์อีเมลหรือข้อมูลส่วนตัวในหน้าสาธารณะ)

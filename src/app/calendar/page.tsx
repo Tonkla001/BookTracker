@@ -12,7 +12,7 @@ import { CountdownBadge, Cover, FormatBadge, PublisherName, SampleBadge } from "
 import { isSamplePublisher } from "@/lib/sample-data";
 import { getCurrentUser } from "@/lib/auth";
 import { monthGrid, monthKey, monthRange, parseMonth, shiftMonth, thaiMonthName, type Month } from "@/lib/calendar";
-import { getUpcomingVolumes, getVolumesBetween, todayInBangkok } from "@/lib/data";
+import { getUpcomingVolumes, getVolumesBetween, hideSampleData, todayInBangkok } from "@/lib/data";
 import { baht } from "@/lib/format";
 import { getLibrary } from "@/lib/library";
 import type { UpcomingVolume } from "@/lib/types";
@@ -81,12 +81,15 @@ async function Calendar({ searchParams }: { searchParams: PageProps<"/calendar">
           {volumes.length} เล่ม
           {volumes.length > 0 && <> · {onlyMine ? "งบที่ต้องเตรียม" : "รวม"} {baht(total)}</>}
         </p>
-        <Link
-          href={href(month, onlyMine, !hideSample)}
-          className="rounded-full border border-slate-700 px-3 py-1 text-sm text-slate-400 hover:border-amber-400/50 hover:text-slate-100"
-        >
-          {hideSample ? "✓ ซ่อนข้อมูลตัวอย่างอยู่" : "ซ่อนข้อมูลตัวอย่าง"}
-        </Link>
+        {/* เว็บจริงซ่อนข้อมูลตัวอย่างไว้แล้วทั้งเว็บ ปุ่มนี้จึงมีเฉพาะโหมดทดลอง */}
+        {!hideSampleData && (
+          <Link
+            href={href(month, onlyMine, !hideSample)}
+            className="rounded-full border border-slate-700 px-3 py-1 text-sm text-slate-400 hover:border-amber-400/50 hover:text-slate-100"
+          >
+            {hideSample ? "✓ ซ่อนข้อมูลตัวอย่างอยู่" : "ซ่อนข้อมูลตัวอย่าง"}
+          </Link>
+        )}
         {hasSample && (
           <p className="w-full text-xs text-slate-400">
             <span className="text-amber-300">*</span> = ข้อมูลตัวอย่าง สำนักพิมพ์ วันที่ และราคาเป็นข้อมูลสมมติ ไว้โชว์การทำงานของเว็บ

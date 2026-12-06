@@ -81,13 +81,17 @@ export function FormatBadge({ format }: { format: Format }) {
   return <span className={`rounded-full px-2 py-0.5 text-xs font-medium ${color}`}>{formatLabel[format]}</span>;
 }
 
+/**
+ * ป้ายบอกว่าเล่มต่อไปยังไม่ประกาศ ใช้คำกลาง ๆ ที่บอกข้อเท็จจริงฝั่งผู้อ่าน (รอข่าว)
+ * ไม่ใช้คำอย่าง "ช้ากว่าปกติ" ที่อ่านแล้วเหมือนตำหนิสำนักพิมพ์ รอบออกเฉลี่ยยังดูได้ในคำอธิบายเมื่อชี้ และในหน้าเรื่อง
+ */
 export function StalledBadge({ edition, today }: { edition: EditionDetail; today: string }) {
   const r = checkStalled(edition.volumes, edition.status, new Date(`${today}T00:00:00Z`));
   if (r.level === "stalled") {
     return (
       <span
         className="rounded-full bg-slate-500/20 px-2 py-0.5 text-xs font-medium text-slate-300"
-        title={`ปกติออกทุก ~${r.averageGapDays} วัน ตอนนี้เลยรอบปกติมา ${r.daysOverdue} วัน และยังไม่มีประกาศวันวางขายเล่มถัดไป`}
+        title={`ยังไม่มีประกาศวันวางขายเล่มถัดไป (ที่ผ่านมาออกเฉลี่ยทุก ~${r.averageGapDays} วัน)`}
       >
         ยังไม่มีข่าวเล่มต่อไป
       </span>
@@ -95,8 +99,11 @@ export function StalledBadge({ edition, today }: { edition: EditionDetail; today
   }
   if (r.level === "late") {
     return (
-      <span className="rounded-full bg-amber-500/15 px-2 py-0.5 text-xs font-medium text-amber-300" title={`ควรออกราว ${thaiDate(r.expectedNext)}`}>
-        ช้ากว่ารอบปกติ {r.daysOverdue} วัน
+      <span
+        className="rounded-full bg-teal-500/15 px-2 py-0.5 text-xs font-medium text-teal-300"
+        title={`ที่ผ่านมาออกเฉลี่ยทุก ~${r.averageGapDays} วัน เล่มต่อไปน่าจะออกราว ${thaiDate(r.expectedNext)} ยังไม่มีประกาศวันวางขาย`}
+      >
+        ถึงรอบเล่มใหม่แล้ว
       </span>
     );
   }
