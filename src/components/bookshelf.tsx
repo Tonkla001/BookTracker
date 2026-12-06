@@ -45,7 +45,7 @@ export function Bookshelf({ editions, owned, today }: { editions: EditionDetail[
     >
       <ul className="cabinet flex flex-wrap items-end px-6" aria-label="ชั้นหนังสือ">
         {groups.flatMap(({ edition, volumes }, gi) => {
-          const accent = accentColor(edition.series);
+          const accent = accentColor(edition.series, edition.format);
           const tone = bookTones(accent);
           const cover = edition.series.cover_url;
           const items = volumes.map((v, i) => {

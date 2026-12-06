@@ -138,8 +138,6 @@ function EditionSection({
           title={edition.series.title_th}
         />}
       <div className="mb-4 flex flex-wrap items-center gap-2">
-        {/* ฉบับที่มี AniList ของตัวเอง (เช่นมังงะของเรื่องที่ผูกกับนิยาย) แสดงปกของฉบับนี้ให้เห็นว่าต่างจากปกด้านบน */}
-        {edition.anilist_id && edition.series.cover_url && <Cover series={edition.series} size="sm" />}
         <FormatBadge format={edition.format} />
         <h2 className="text-lg font-bold">{publisherLabel(edition.publisher)}</h2>
         {isSamplePublisher(edition.publisher) && <SampleBadge long />}

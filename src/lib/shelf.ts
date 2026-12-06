@@ -1,3 +1,4 @@
+import { coverPalette } from "./cover.ts";
 import type { EditionDetail, Volume } from "./types";
 
 export interface ShelfStatus {
@@ -45,7 +46,8 @@ export interface CollectionSummary {
   /** จำนวนเรื่องที่เก็บครบทุกเล่มที่ออกแล้ว */
   complete: number;
   /** เรื่องที่มีมากที่สุด เรียงจากมากไปน้อย */
-  top: { title: string; cover: string | null; color: string | null; owned: number }[];
+  /** cover = ปกที่ได้รับอนุญาต (ถ้ามี) ไม่อย่างนั้นใช้สี from/to วาดปกเอง */
+  top: { title: string; cover: string | null; from: string; to: string; owned: number }[];
 }
 
 /** สรุปคอลเลกชันสำหรับการ์ดแชร์ */
@@ -61,6 +63,9 @@ export function collectionSummary(editions: EditionDetail[], owned: Set<number>,
     top: [...rows]
       .sort((a, b) => b.s.owned - a.s.owned || a.e.series.title_th.localeCompare(b.e.series.title_th, "th"))
       .slice(0, topCount)
-      .map((r) => ({ title: r.e.series.title_th, cover: r.e.series.cover_url ?? null, color: r.e.series.cover_color ?? null, owned: r.s.owned })),
+      .map((r) => {
+        const p = coverPalette(r.e.series.slug, r.e.format);
+        return { title: r.e.series.title_th, cover: r.e.series.cover_url ?? null, from: p.from, to: p.to, owned: r.s.owned };
+      }),
   };
 }

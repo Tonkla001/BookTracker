@@ -107,7 +107,7 @@ async function Calendar({ searchParams }: { searchParams: PageProps<"/calendar">
                   href={`/series/${v.series.slug}`}
                   className="flex w-64 items-center gap-3 rounded-xl border border-slate-800 bg-slate-900 p-2.5 transition hover:border-blue-500/50"
                 >
-                  <Cover series={v.series} size="sm" />
+                  <Cover series={v.series} format={v.format} size="sm" />
                   <div className="min-w-0 flex-1">
                     <div className="truncate text-sm font-medium">
                       {v.series.title_th} <span className="text-slate-400">เล่ม {v.number}</span>
@@ -161,7 +161,7 @@ async function Calendar({ searchParams }: { searchParams: PageProps<"/calendar">
                   {list.map((v) => (
                     <li key={v.id}>
                       <Link href={`/series/${v.series.slug}`} className="flex items-center gap-3">
-                        <Cover series={v.series} size="sm" />
+                        <Cover series={v.series} format={v.format} size="sm" />
                         <div className="min-w-0 flex-1">
                           <div className="truncate font-medium">
                             {v.series.title_th} <span className="text-slate-400">เล่ม {v.number}</span>

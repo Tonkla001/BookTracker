@@ -1,5 +1,5 @@
 // ข้อมูลตัวอย่างสำหรับพัฒนา
-// - ชื่อเรื่องเป็นเรื่องจริง และผูกกับ AniList (anilist_id) เพื่อดึงปก ชื่อญี่ปุ่น ผู้แต่ง
+// - ชื่อเรื่องเป็นเรื่องจริง และผูกกับ AniList (anilist_id) เพื่อดึงชื่อญี่ปุ่น ผู้แต่ง (ปกเว็บวาดเอง ไม่ดึงภาพ)
 // - สำนักพิมพ์ไทย เลขเล่ม วันวางขาย และราคา เป็นข้อมูลสมมติทั้งหมด ไม่ใช่ข้อมูลฉบับไทยจริง
 // เว็บใช้ข้อมูลชุดนี้เมื่อยังไม่ได้ตั้งค่า Supabase
 // ไฟล์ supabase/seed.sql, setup.sql และ reseed.sql สร้างจากไฟล์นี้: npm run seed:generate
@@ -12,7 +12,7 @@ export const publishers: Publisher[] = [
   { id: 3, name: "สำนักพิมพ์ฟ้าใส (ตัวอย่าง)" },
 ];
 
-// title_en, title_jp, author, cover_url, jp_volumes เว้นว่างได้ เว็บจะเติมจาก AniList ให้
+// title_en, title_jp, author, jp_volumes เว้นว่างได้ เว็บจะเติมจาก AniList ให้ (cover_url ใส่เฉพาะปกที่สำนักพิมพ์อนุญาต)
 export const series: Series[] = [
   { id: 1, slug: "one-piece", anilist_id: 30013, title_th: "วันพีซ", title_en: "One Piece" },
   { id: 2, slug: "spy-x-family", anilist_id: 108556, title_th: "สปาย x แฟมิลี", title_en: "Spy x Family" },

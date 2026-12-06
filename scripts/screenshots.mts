@@ -2,7 +2,6 @@
 // วิธีใช้ (ต้องไม่มี .env.local เพื่อให้เป็นโหมดทดลอง ไม่แตะฐานข้อมูลจริง):
 //   npm run build && npx next start -p 3200
 //   npm run screenshots              (อีกหน้าต่างหนึ่ง)
-// ภาพ shelf.gif ยังทำด้วยมือ สคริปต์นี้ไม่ได้สร้าง
 import { existsSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { chromium, devices, type Page } from "@playwright/test";
@@ -16,7 +15,7 @@ const OUT = new URL("../docs/screenshots/", import.meta.url);
 // reducedMotion: ปิดแอนิเมชัน (ตัวเลขนับขึ้น แท่งกราฟค่อย ๆ โต) ไม่งั้นภาพจะถ่ายติดตอนแอนิเมชันยังไม่จบ
 const context = { locale: "th-TH", timezoneId: "Asia/Bangkok", colorScheme: "dark" as const, reducedMotion: "reduce" as const };
 
-/** รอให้ฟอนต์และปก (รูปจาก AniList) ที่อยู่ในจอโหลดเสร็จก่อนถ่าย รอไม่เกิน 10 วินาที */
+/** รอให้ฟอนต์และรูปที่อยู่ในจอโหลดเสร็จก่อนถ่าย รอไม่เกิน 10 วินาที */
 async function settle(page: Page) {
   await page.waitForLoadState("load");
   await page.evaluate(async () => {

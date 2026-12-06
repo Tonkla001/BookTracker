@@ -58,10 +58,8 @@ export default function Home() {
 /** ปกเรื่องต่าง ๆ เลื่อนช้า ๆ อยู่หลังกล่องค้นหา (ตกแต่งอย่างเดียว โปรแกรมอ่านหน้าจอข้ามไป) */
 async function CoverMarquee() {
   await connection();
-  const seen = new Set<number>();
-  const covers = (await searchEditions())
-    .map((e) => e.series)
-    .filter((s) => s.cover_url && !seen.has(s.id) && seen.add(s.id));
+  // หนึ่งปกต่อหนึ่งฉบับ (มังงะกับนิยายของเรื่องเดียวกันสีต่างกัน) ปกเป็นแบบที่เว็บวาดเอง ไม่ใช้ภาพของใคร
+  const covers = await searchEditions();
   if (covers.length < 3) return null;
   // ให้แต่ละแถวมีอย่างน้อย 8 ปก จะได้ไม่เห็นช่องว่างตอนเลื่อน
   const fill = (list: typeof covers) => {
@@ -81,18 +79,10 @@ async function CoverMarquee() {
       <div className="flex h-full -rotate-6 scale-125 flex-col justify-center gap-3">
         {rows.map((row, i) => (
           <div key={i} className="flex w-max gap-3 animate-marquee" style={{ animationDirection: i ? "reverse" : "normal" }}>
-            {[...row, ...row].map((s, j) => (
-              // ชุดแรกเห็นทันทีตอนเปิดหน้า (เป็นภาพ LCP) จึงโหลดเลย ชุดที่ซ้ำไว้ต่อท้ายให้เลื่อนวนค่อยโหลดทีหลัง
-              // eslint-disable-next-line @next/next/no-img-element
-              <img
-                key={j}
-                src={s.cover_url!}
-                alt=""
-                loading={j < row.length ? "eager" : "lazy"}
-                fetchPriority={j < row.length ? "high" : "low"}
-                decoding="async"
-                className="h-36 w-24 rounded-lg object-cover shadow-lg"
-              />
+            {[...row, ...row].map((e, j) => (
+              <div key={j} className="shadow-lg">
+                <Cover series={e.series} format={e.format} size="tile" />
+              </div>
             ))}
           </div>
         ))}
@@ -143,7 +133,7 @@ function VolumeList({ volumes, today }: { volumes: UpcomingVolume[]; today: stri
                 <CountdownBadge date={v.release_date} today={today} />
               )}
             </div>
-            <Cover series={v.series} size="sm" />
+            <Cover series={v.series} format={v.format} size="sm" />
             <div className="min-w-0 flex-1">
               <div className="truncate font-medium">
                 {v.series.title_th} <span className="text-slate-400">เล่ม {v.number}</span>

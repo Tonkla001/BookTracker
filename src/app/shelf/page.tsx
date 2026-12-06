@@ -98,7 +98,7 @@ async function Shelf({ searchParams }: { searchParams: PageProps<"/shelf">["sear
             const ownedReleased = status.released - status.missing.length;
             const percent = status.released ? Math.round((ownedReleased / status.released) * 100) : 0;
             const complete = status.released > 0 && status.missing.length === 0;
-            const accent = accentColor(edition.series);
+            const accent = accentColor(edition.series, edition.format);
             return (
               <li key={edition.id} className="reveal">
                 <CompletionWatcher editionId={edition.id} complete={complete} color={accent} title={edition.series.title_th} />
@@ -110,7 +110,7 @@ async function Shelf({ searchParams }: { searchParams: PageProps<"/shelf">["sear
                   style={{ "--glow": accent } as React.CSSProperties}
                 >
                   <div className="shine self-start rounded-lg">
-                    <Cover series={edition.series} size="sm" />
+                    <Cover series={edition.series} format={edition.format} size="sm" />
                   </div>
                   <div className="flex min-w-0 flex-1 flex-col gap-1.5">
                     <div className="flex flex-wrap items-center gap-2">

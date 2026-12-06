@@ -18,7 +18,6 @@ export interface Series {
   jp_volumes?: number | null;
   anilist_id?: number | null;
   /** เติมจาก AniList ตอนแสดงผล ไม่ได้เก็บในฐานข้อมูล */
-  cover_color?: string | null;
   anilist_url?: string | null;
 }
 

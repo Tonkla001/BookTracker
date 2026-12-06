@@ -108,7 +108,7 @@ export async function GET(request: Request) {
                     // eslint-disable-next-line @next/next/no-img-element
                     <img src={covers[i]!} width={210} height={290} style={{ borderRadius: 16, objectFit: "cover" }} alt="" />
                   ) : (
-                    <div style={{ display: "flex", width: 210, height: 290, borderRadius: 16, background: t.color ?? "#1e3a8a" }} />
+                    <div style={{ display: "flex", width: 210, height: 290, borderRadius: 16, backgroundImage: `linear-gradient(160deg, ${t.from}, ${t.to})` }} />
                   )}
                   <span style={{ fontSize: 24, marginTop: 12, overflow: "hidden", whiteSpace: "nowrap", textOverflow: "ellipsis" }}>
                     {t.title}

@@ -1,11 +1,10 @@
 // ฟังก์ชันล้วน (ไม่พึ่ง Next.js) สำหรับรวมข้อมูล AniList เข้ากับข้อมูลในฐานข้อมูล แยกไฟล์ไว้ให้เทสต์ได้ง่าย
+// ใช้ AniList แค่ชื่อเรื่อง ผู้แต่ง และจำนวนเล่มญี่ปุ่น ไม่ใช้ภาพปก: ปกเป็นลิขสิทธิ์ของสำนักพิมพ์/นักวาด
+// เว็บจึงแสดงปกที่สร้างเองจากชื่อเรื่อง (Cover ใน components/ui.tsx) จนกว่าสำนักพิมพ์จะอนุญาตให้ใช้ปกฉบับไทย (series.cover_url)
 import type { Series } from "./types";
 
 export interface AniListInfo {
   id: number;
-  cover: string | null;
-  /** สีหลักของปก เช่น "#e4505d" ใช้ระหว่างรอรูปโหลด */
-  color: string | null;
   titleEnglish: string | null;
   titleRomaji: string | null;
   titleNative: string | null;
@@ -35,8 +34,6 @@ export function mergeAniList(series: Series, info: AniListInfo | undefined): Ser
   if (!info) return series;
   return {
     ...series,
-    cover_url: series.cover_url || info.cover,
-    cover_color: info.color,
     title_en: series.title_en || info.titleEnglish || info.titleRomaji,
     title_jp: series.title_jp || info.titleNative,
     author: series.author || info.author,
@@ -47,15 +44,13 @@ export function mergeAniList(series: Series, info: AniListInfo | undefined): Ser
 
 /**
  * ข้อมูลเรื่องในมุมของฉบับที่มี AniList ของตัวเอง (เช่นฉบับมังงะของเรื่องที่ผูกกับนิยาย)
- * ปก สีปก จำนวนเล่มญี่ปุ่น และลิงก์ AniList มาจากรายการของฉบับนี้ ชื่อเรื่องและผู้แต่งยังใช้ของเรื่อง
+ * จำนวนเล่มญี่ปุ่นและลิงก์ AniList มาจากรายการของฉบับนี้ ชื่อเรื่องและผู้แต่งยังใช้ของเรื่อง
  * จำนวนเล่มญี่ปุ่นไม่ถอยกลับไปใช้ของเรื่อง เพราะเป็นของต้นฉบับอีกตัว (AniList ไม่ให้ค่า = ไม่แสดง)
  */
 export function mergeEditionAniList(series: Series, info: AniListInfo | undefined): Series {
   if (!info) return series;
   return {
     ...series,
-    cover_url: info.cover ?? series.cover_url,
-    cover_color: info.color ?? series.cover_color,
     jp_volumes: info.volumes,
     anilist_url: info.siteUrl,
   };

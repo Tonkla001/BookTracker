@@ -1,15 +1,15 @@
 import Link from "next/link";
 import { checkStalled } from "@/lib/stalled";
 import { countdownLabel, daysUntil, formatLabel, thaiDate } from "@/lib/format";
+import { coverPalette } from "@/lib/cover";
 import { isSamplePublisher, publisherLabel } from "@/lib/sample-data";
 import type { SubmissionStatus } from "@/lib/submissions";
 import type { EditionDetail, Format, Series, Volume } from "@/lib/types";
 import { FollowBookmark } from "./follow-bookmark";
 
-/** สีหลักของปกจาก AniList ใช้เป็นสีเน้นของเรื่อง (รับเฉพาะรหัสสี hex กันค่าแปลกปลอมเข้าไปใน CSS) */
-export function accentColor(series: Series): string {
-  const c = series.cover_color;
-  return c && /^#[0-9a-f]{6}$/i.test(c) ? c : "#3b82f6";
+/** สีเน้นของเรื่อง (แสงการ์ด สันหนังสือ หัวหน้าเรื่อง) คำนวณจาก slug เหมือนสีปกที่เว็บสร้าง */
+export function accentColor(series: Series, format?: Format): string {
+  return coverPalette(series.slug, format).accent;
 }
 
 /** ป้ายบอกว่าเป็นข้อมูลสมมติ (สำนักพิมพ์ วันที่ และราคาไม่ใช่ของจริง) */
@@ -34,29 +34,71 @@ export function PublisherName({ publisher }: { publisher: { name: string } }) {
   );
 }
 
-/** ปกชั่วคราว ใช้แทนรูปปกจริงจนกว่าจะมี cover_url */
-export function Cover({ series, size = "md" }: { series: Series; size?: "sm" | "md" | "lg" }) {
-  const sizes = { sm: "w-12 h-16 text-xs", md: "w-full aspect-[3/4] text-lg", lg: "w-40 aspect-[3/4] text-2xl" };
+const COVER_SIZES = {
+  sm: "w-12 h-16",
+  md: "w-full aspect-[3/4]",
+  lg: "w-40 aspect-[3/4]",
+  /** ปกเล็กที่เลื่อนอยู่หลังกล่องค้นหาในหน้าแรก */
+  tile: "h-36 w-24",
+} as const;
+
+const COVER_TEXT = {
+  sm: { title: "text-sm", sub: "", label: "", pad: "" },
+  md: { title: "text-lg sm:text-xl", sub: "text-xs", label: "text-[10px]", pad: "p-3 pl-[13%]" },
+  lg: { title: "text-lg", sub: "text-xs", label: "text-[10px]", pad: "p-3 pl-[13%]" },
+  tile: { title: "text-xs", sub: "", label: "text-[8px]", pad: "p-2 pl-[14%]" },
+} as const;
+
+/**
+ * ปกหนังสือ: ถ้าสำนักพิมพ์อนุญาตให้ใช้ปกจริง (series.cover_url) แสดงรูปนั้น
+ * ไม่อย่างนั้นวาดปกขึ้นเองจากชื่อเรื่อง ไม่ใช้ภาพของใคร (ไม่ดึงปกจาก AniList หรือเว็บอื่น เพราะปกเป็นลิขสิทธิ์ของสำนักพิมพ์/นักวาด)
+ * ปกที่วาดเอง: สีจาก slug, มังงะมีลายเม็ดสกรีน นิยายมีลายเส้นบรรทัด, แถบสันด้านซ้าย, ชื่อไทยและชื่ออังกฤษ
+ */
+export function Cover({ series, format, size = "md" }: { series: Series; format?: Format; size?: keyof typeof COVER_SIZES }) {
   if (series.cover_url) {
     return (
-      // ใช้ <img> ธรรมดา เพราะปกมาจาก CDN ของ AniList ซึ่งย่อขนาดมาให้แล้ว
+      // ใช้ <img> ธรรมดา รูปปกที่ได้รับอนุญาตย่อขนาดมาแล้ว
       // eslint-disable-next-line @next/next/no-img-element
       <img
         src={series.cover_url}
         alt={`ปก ${series.title_th}`}
         loading="lazy"
-        className={`${sizes[size]} shrink-0 rounded-lg object-cover shadow-sm`}
-        style={{ backgroundColor: series.cover_color ?? "#3f3f46" }}
+        className={`${COVER_SIZES[size]} shrink-0 rounded-lg bg-slate-800 object-cover shadow-sm`}
       />
     );
   }
-  const hue = [...series.slug].reduce((h, c) => h + c.charCodeAt(0), 0) % 360;
+  const p = coverPalette(series.slug, format);
+  const t = COVER_TEXT[size];
+  const texture =
+    format === "ln"
+      ? { backgroundImage: "repeating-linear-gradient(0deg, rgb(255 255 255 / 0.16) 0 1px, transparent 1px 9px)" }
+      : { backgroundImage: "radial-gradient(rgb(255 255 255 / 0.32) 1px, transparent 1.5px)", backgroundSize: "7px 7px" };
   return (
     <div
-      className={`${sizes[size]} shrink-0 rounded-lg flex items-center justify-center p-2 text-center font-bold text-white shadow-inner`}
-      style={{ background: `linear-gradient(135deg, hsl(${hue} 65% 45%), hsl(${(hue + 50) % 360} 70% 30%))` }}
+      role="img"
+      aria-label={`ปก ${series.title_th}`}
+      className={`${COVER_SIZES[size]} relative shrink-0 overflow-hidden rounded-lg text-white shadow-inner`}
+      style={{ background: `linear-gradient(160deg, ${p.from}, ${p.to})` }}
     >
-      {size === "sm" ? series.title_th.slice(0, 2) : series.title_th}
+      <span aria-hidden="true" className="absolute inset-0 opacity-60" style={{ ...texture, maskImage: "linear-gradient(200deg, black, transparent 70%)" }} />
+      {/* แถบสันหนังสือด้านซ้าย */}
+      <span aria-hidden="true" className="absolute inset-y-0 left-0 w-[7%] bg-black/35 shadow-[inset_-1px_0_0_rgb(255_255_255/0.18)]" />
+      <span aria-hidden="true" className="absolute inset-0 bg-gradient-to-t from-black/45 via-transparent to-white/10" />
+      {size === "sm" ? (
+        <span aria-hidden="true" className={`relative flex h-full items-center justify-center pl-[7%] font-bold ${t.title}`}>
+          {series.title_th.slice(0, 2)}
+        </span>
+      ) : (
+        <span aria-hidden="true" className={`relative flex h-full flex-col justify-between ${t.pad}`}>
+          <span className={`font-semibold uppercase tracking-[0.2em] text-white/70 ${t.label}`}>
+            {format === "ln" ? "Light Novel" : format === "manga" ? "Manga" : "NextVol"}
+          </span>
+          <span className="flex flex-col gap-1">
+            <span className={`line-clamp-4 font-black leading-tight drop-shadow ${t.title}`}>{series.title_th}</span>
+            {t.sub && series.title_en && <span className={`line-clamp-2 text-white/70 ${t.sub}`}>{series.title_en}</span>}
+          </span>
+        </span>
+      )}
     </div>
   );
 }
@@ -121,12 +163,12 @@ export function EditionCard({ edition, today, followed }: { edition: EditionDeta
   return (
     <div
       className="card-glow reveal group relative flex flex-col rounded-xl border border-slate-800 bg-slate-900"
-      style={{ "--glow": accentColor(edition.series) } as React.CSSProperties}
+      style={{ "--glow": accentColor(edition.series, edition.format) } as React.CSSProperties}
     >
       <Link href={`/series/${edition.series.slug}`} className="flex flex-1 flex-col gap-2 rounded-xl p-3">
         <div className="shine rounded-lg">
           <div className="transition-transform duration-500 group-hover:scale-105">
-            <Cover series={edition.series} />
+            <Cover series={edition.series} format={edition.format} />
           </div>
         </div>
         <div className="flex flex-wrap gap-1">

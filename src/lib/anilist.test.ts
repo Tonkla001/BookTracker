@@ -5,8 +5,6 @@ import { mergeAniList, mergeEditionAniList, pickAuthor } from "./anilist-merge.t
 
 const info = {
   id: 1,
-  cover: "https://example.com/cover.jpg",
-  color: "#e4505d",
   titleEnglish: "SPY x FAMILY",
   titleRomaji: "SPY×FAMILY",
   titleNative: "SPY×FAMILY",
@@ -18,7 +16,8 @@ const info = {
 
 test("เติมช่องที่ว่างจาก AniList", () => {
   const s = mergeAniList({ id: 1, slug: "spy", title_th: "สปาย", anilist_id: 1 }, info);
-  assert.equal(s.cover_url, info.cover);
+  // ไม่เอาภาพปกจาก AniList (ปกเป็นลิขสิทธิ์ของสำนักพิมพ์) เว็บวาดปกเองแทน
+  assert.equal(s.cover_url, undefined);
   assert.equal(s.title_jp, "SPY×FAMILY");
   assert.equal(s.author, "Tatsuya Endou");
   assert.equal(s.jp_volumes, null);
@@ -49,14 +48,12 @@ test("เลือกผู้แต่งจากคนเขียนเร�
   assert.equal(pickAuthor([]), null);
 });
 
-test("ฉบับที่มี AniList ของตัวเองใช้ปกและจำนวนเล่มของฉบับนั้น แต่ชื่อเรื่องยังเป็นของเรื่อง", () => {
+test("ฉบับที่มี AniList ของตัวเองใช้จำนวนเล่มของฉบับนั้น แต่ชื่อเรื่องยังเป็นของเรื่อง", () => {
   const novel = mergeAniList(
     { id: 1, slug: "x", title_th: "เรื่องไทย", anilist_id: 2 },
-    { ...info, id: 2, cover: "/novel.jpg", color: "#111111", volumes: 11, titleEnglish: "Novel", siteUrl: "https://anilist.co/manga/2" },
+    { ...info, id: 2, volumes: 11, titleEnglish: "Novel", siteUrl: "https://anilist.co/manga/2" },
   );
-  const manga = mergeEditionAniList(novel, { ...info, id: 3, cover: "/manga.jpg", color: "#222222", volumes: null, siteUrl: "https://anilist.co/manga/3" });
-  assert.equal(manga.cover_url, "/manga.jpg");
-  assert.equal(manga.cover_color, "#222222");
+  const manga = mergeEditionAniList(novel, { ...info, id: 3, volumes: null, siteUrl: "https://anilist.co/manga/3" });
   // มังงะญี่ปุ่นยังออกไม่จบ (AniList ไม่ให้จำนวนเล่ม) ต้องไม่เอา 11 เล่มของนิยายมาแสดง
   assert.equal(manga.jp_volumes, null);
   assert.equal(manga.anilist_url, "https://anilist.co/manga/3");

@@ -115,7 +115,7 @@ function Section({ title, empty, groups, upcoming = false }: { title?: string; e
           {groups.map((g) => (
             <li key={g.edition.id} className="rounded-xl border border-slate-800 bg-slate-900 p-4">
               <div className="flex items-center gap-3">
-                <Cover series={g.edition.series} size="sm" />
+                <Cover series={g.edition.series} format={g.edition.format} size="sm" />
                 <div className="min-w-0 flex-1">
                   <Link href={`/series/${g.edition.series.slug}`} className="font-semibold hover:text-blue-400">
                     {g.edition.series.title_th}
