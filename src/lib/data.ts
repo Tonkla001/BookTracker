@@ -4,7 +4,7 @@
 
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import * as sample from "@/data/sample";
-import { getAniListInfo, mergeAniList } from "./anilist";
+import { getAniListInfo, mergeAniList, mergeEditionAniList } from "./anilist";
 import { isSamplePublisher } from "./sample-data";
 import type { EditionDetail, Series, UpcomingVolume } from "./types";
 
@@ -156,13 +156,14 @@ async function getVolumesBetweenRaw(from: string, to: string): Promise<UpcomingV
       .sort((a, b) => a.release_date!.localeCompare(b.release_date!))
       .map((v) => {
         const e = sampleEdition(v.edition_id);
-        return { ...v, series: e.series, publisher: e.publisher, format: e.format };
+        return { ...v, series: e.series, publisher: e.publisher, format: e.format, edition_anilist_id: e.anilist_id };
       });
   }
 
+  // thai_editions(*) ไม่ระบุคอลัมน์ anilist_id ตรง ๆ ให้ยังทำงานได้บนฐานข้อมูลที่ยังไม่ได้รัน migration 0007
   const { data, error } = await supabase
     .from("volumes")
-    .select("*, edition:thai_editions(format, series(*), publisher:publishers(*))")
+    .select("*, edition:thai_editions(*, series(*), publisher:publishers(*))")
     .gte("release_date", from)
     .lte("release_date", to)
     .order("release_date");
@@ -172,6 +173,7 @@ async function getVolumesBetweenRaw(from: string, to: string): Promise<UpcomingV
     series: edition.series,
     publisher: edition.publisher,
     format: edition.format,
+    edition_anilist_id: edition.anilist_id ?? null,
   })) as UpcomingVolume[];
 }
 
@@ -179,20 +181,37 @@ async function getVolumesBetweenRaw(from: string, to: string): Promise<UpcomingV
 // ฟังก์ชันด้านบนดึงข้อมูลจากฐานข้อมูลอย่างเดียว ส่วนด้านล่างนี้เติมปก ชื่อญี่ปุ่น ผู้แต่ง ฯลฯ
 // จาก AniList ก่อนส่งให้หน้าเว็บ (ดึงทีเดียวหลายเรื่อง และ cache ไว้ 1 วัน)
 
-async function withAniList<T extends { series: Series }>(items: T[]): Promise<T[]> {
-  const ids = [...new Set(items.map((i) => i.series.anilist_id).filter((id): id is number => !!id))].sort((a, b) => a - b);
-  const info = await getAniListInfo(ids);
-  return items.map((i) => ({ ...i, series: mergeAniList(i.series, info[i.series.anilist_id ?? -1]) }));
+/** ข้อมูล AniList ของหลาย ID ในคำขอเดียว (เรียง ID ก่อน ให้ชุดเดียวกันใช้ cache เดียวกัน) */
+function aniListFor(ids: (number | null | undefined)[]) {
+  return getAniListInfo([...new Set(ids.filter((id): id is number => !!id))].sort((a, b) => a - b));
 }
+
+/**
+ * เติมข้อมูล AniList ให้ series ของแต่ละรายการ
+ * editionAniList: AniList ของฉบับ (ถ้ามี) ปกและจำนวนเล่มญี่ปุ่นของรายการนั้นจะมาจาก ID นี้แทนของเรื่อง
+ */
+async function withAniList<T extends { series: Series }>(
+  items: T[],
+  editionAniList: (item: T) => number | null | undefined = () => null,
+): Promise<T[]> {
+  const info = await aniListFor(items.flatMap((i) => [i.series.anilist_id, editionAniList(i)]));
+  return items.map((i) => {
+    const series = mergeAniList(i.series, info[i.series.anilist_id ?? -1]);
+    const own = editionAniList(i);
+    return { ...i, series: own ? mergeEditionAniList(series, info[own]) : series };
+  });
+}
+
+const editionOwnAniList = (e: EditionDetail) => e.anilist_id;
 
 /** ค้นหาฉบับแปลไทยจากชื่อเรื่อง (ไทย อังกฤษ หรือญี่ปุ่น) ถ้าไม่ใส่คำค้นจะได้ทั้งหมด */
 export async function searchEditions(query = ""): Promise<EditionDetail[]> {
-  return withAniList(real(await searchEditionsRaw(query)));
+  return withAniList(real(await searchEditionsRaw(query)), editionOwnAniList);
 }
 
 /** ฉบับแปลไทยหลายฉบับจาก id (ใช้ในชั้นหนังสือ) */
 export async function getEditionsByIds(ids: number[]): Promise<EditionDetail[]> {
-  return withAniList(real(await getEditionsByIdsRaw(ids)));
+  return withAniList(real(await getEditionsByIdsRaw(ids)), editionOwnAniList);
 }
 
 /** ข้อมูลเรื่องจาก slug พร้อมฉบับแปลไทยทุกฉบับ */
@@ -202,11 +221,16 @@ export async function getSeriesBySlug(slug: string): Promise<{ series: Series; e
   // เรื่องที่มีแต่ฉบับตัวอย่าง: บนเว็บจริงถือว่ายังไม่มีหน้านี้ (404) แทนที่จะเป็นหน้าว่าง
   const editions = real(raw.editions);
   if (editions.length === 0 && raw.editions.length > 0) return null;
-  const [{ series }] = await withAniList([{ series: raw.series }]);
-  return { series, editions: editions.map((e) => ({ ...e, series })) };
+  // ดึงของเรื่องและของทุกฉบับในคำขอเดียว ส่วนหัวของหน้าใช้ของเรื่อง แต่ละฉบับใช้ของตัวเองถ้ามี
+  const info = await aniListFor([raw.series.anilist_id, ...editions.map((e) => e.anilist_id)]);
+  const series = mergeAniList(raw.series, info[raw.series.anilist_id ?? -1]);
+  return {
+    series,
+    editions: editions.map((e) => ({ ...e, series: e.anilist_id ? mergeEditionAniList(series, info[e.anilist_id]) : series })),
+  };
 }
 
 /** เล่มที่วางขายระหว่างวันที่ from ถึง to (รวมทั้งสองวัน) เรียงตามวันวางขาย ใช้ในหน้าแรกและปฏิทิน */
 export async function getVolumesBetween(from: string, to: string): Promise<UpcomingVolume[]> {
-  return withAniList(real(await getVolumesBetweenRaw(from, to)));
+  return withAniList(real(await getVolumesBetweenRaw(from, to)), (v) => v.edition_anilist_id);
 }

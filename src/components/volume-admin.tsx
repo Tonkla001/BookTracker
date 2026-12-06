@@ -1,7 +1,7 @@
 "use client";
 
 import { useActionState, useEffect, useId, useRef } from "react";
-import { deleteVolume, updateVolume, type FormState } from "@/app/submission-actions";
+import { deleteVolume, updateEditionAniList, updateVolume, type FormState } from "@/app/submission-actions";
 import { SubmitButton } from "./buttons";
 import { toast } from "./toast";
 
@@ -28,6 +28,7 @@ function withToast(fn: (prev: FormState, form: FormData) => Promise<FormState>) 
 }
 const updateWithToast = withToast(updateVolume);
 const deleteWithToast = withToast(deleteVolume);
+const editionAniListWithToast = withToast(updateEditionAniList);
 
 /**
  * ปุ่มแก้ไข / ลบ เล่ม สำหรับแอดมิน อยู่ท้ายแถวในตารางเล่มของหน้าเรื่อง
@@ -150,5 +151,72 @@ export function VolumeAdminControls({ volume, title, owners }: { volume: AdminVo
         </form>
       </dialog>
     </span>
+  );
+}
+
+/**
+ * ปุ่มแอดมินตั้ง AniList ของฉบับ อยู่ที่หัวของแต่ละฉบับในหน้าเรื่อง
+ * ใช้เมื่อต้นฉบับของฉบับนี้เป็นคนละรายการกับของเรื่อง (เช่นมังงะกับนิยาย) จะได้ปกและจำนวนเล่มญี่ปุ่นที่ถูกต้อง
+ */
+export function EditionAniListControl({ editionId, anilistId, label }: { editionId: number; anilistId: number | null; label: string }) {
+  const dialog = useRef<HTMLDialogElement>(null);
+  const [state, action] = useActionState(editionAniListWithToast, null);
+  const ids = useId();
+
+  useEffect(() => {
+    if (state?.ok) dialog.current?.close();
+  }, [state]);
+  const failed = state && !state.ok ? state : null;
+
+  return (
+    <>
+      <button
+        type="button"
+        onClick={() => dialog.current?.showModal()}
+        aria-label={`ตั้ง AniList ของ ${label}`}
+        className="rounded-lg px-2 py-1.5 text-sm text-slate-400 hover:bg-slate-800 hover:text-slate-100"
+      >
+        AniList{anilistId ? ` ${anilistId}` : ""}
+      </button>
+      <dialog ref={dialog} aria-labelledby={`${ids}-title`} className={dialogClass}>
+        <form action={action} className="flex flex-col gap-3 text-left">
+          <h2 id={`${ids}-title`} className="text-lg font-bold">
+            AniList ของ {label}
+          </h2>
+          <input type="hidden" name="editionId" value={editionId} />
+          <label className="flex flex-col gap-1 text-sm">
+            AniList ID
+            <span className="text-xs text-slate-400">
+              ตัวเลขท้ายลิงก์ anilist.co/manga/… ใส่เมื่อต้นฉบับของฉบับนี้ต่างจากของเรื่อง เว้นว่าง = ใช้ปกของเรื่อง
+            </span>
+            <input
+              name="anilistId"
+              inputMode="numeric"
+              defaultValue={failed?.values?.anilistId ?? anilistId?.toString() ?? ""}
+              aria-invalid={!!failed?.errors?.anilistId}
+              className={inputClass}
+            />
+            {failed?.errors?.anilistId && <span className="text-xs text-red-300">{failed.errors.anilistId}</span>}
+          </label>
+          {failed && !failed.errors && (
+            <p role="alert" className="rounded-lg bg-red-500/10 p-2 text-sm text-red-300">
+              {failed.message}
+            </p>
+          )}
+          <div className="mt-1 flex gap-2">
+            <SubmitButton className="flex-1 rounded-lg bg-blue-600 px-4 py-2 text-sm font-semibold text-white hover:bg-blue-700">
+              บันทึก
+            </SubmitButton>
+            <button
+              type="button"
+              onClick={() => dialog.current?.close()}
+              className="rounded-lg border border-slate-700 px-4 py-2 text-sm hover:bg-slate-800"
+            >
+              ยกเลิก
+            </button>
+          </div>
+        </form>
+      </dialog>
+    </>
   );
 }

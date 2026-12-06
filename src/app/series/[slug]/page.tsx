@@ -11,9 +11,9 @@ import { isSamplePublisher, publisherLabel } from "@/lib/sample-data";
 import { getCurrentUser } from "@/lib/auth";
 import { getLibrary, type Library } from "@/lib/library";
 import { getVolumeOwnerCounts, isAdmin } from "@/lib/submissions";
-import { VolumeAdminControls } from "@/components/volume-admin";
+import { EditionAniListControl, VolumeAdminControls } from "@/components/volume-admin";
 import { getSeriesBySlug, todayInBangkok } from "@/lib/data";
-import { baht, statusLabel, thaiDate } from "@/lib/format";
+import { baht, formatLabel, statusLabel, thaiDate } from "@/lib/format";
 import { checkStalled } from "@/lib/stalled";
 import type { EditionDetail } from "@/lib/types";
 
@@ -89,7 +89,7 @@ async function SeriesDetail({ params }: { params: PageProps<"/series/[slug]">["p
           key={e.id}
           edition={e}
           today={today}
-          jpVolumes={series.jp_volumes ?? null}
+          jpVolumes={e.series.jp_volumes ?? null}
           library={library}
           accent={accent}
           owners={ownerCounts?.[i] ?? null}
@@ -138,6 +138,8 @@ function EditionSection({
           title={edition.series.title_th}
         />}
       <div className="mb-4 flex flex-wrap items-center gap-2">
+        {/* ฉบับที่มี AniList ของตัวเอง (เช่นมังงะของเรื่องที่ผูกกับนิยาย) แสดงปกของฉบับนี้ให้เห็นว่าต่างจากปกด้านบน */}
+        {edition.anilist_id && edition.series.cover_url && <Cover series={edition.series} size="sm" />}
         <FormatBadge format={edition.format} />
         <h2 className="text-lg font-bold">{publisherLabel(edition.publisher)}</h2>
         {isSamplePublisher(edition.publisher) && <SampleBadge long />}
@@ -145,6 +147,13 @@ function EditionSection({
         <StalledBadge edition={edition} today={today} />
         {/* มือถือ: ปุ่มลงมาเป็นแถวเต็มความกว้าง ปุ่มหลักยืดเท่ากัน และใช้ข้อความสั้นลงไม่ให้ตัดบรรทัด */}
         <div className="flex w-full items-center gap-2 whitespace-nowrap sm:ml-auto sm:w-auto">
+          {owners && (
+            <EditionAniListControl
+              editionId={edition.id}
+              anilistId={edition.anilist_id ?? null}
+              label={`${edition.series.title_th} (${formatLabel[edition.format]})`}
+            />
+          )}
           <Link
             href={`/submit?edition=${edition.id}`}
             className="rounded-lg px-2 py-1.5 text-sm text-slate-400 hover:bg-slate-800 hover:text-slate-100 sm:px-3"

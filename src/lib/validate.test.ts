@@ -5,6 +5,7 @@ import {
   parseIdList,
   safeNextPath,
   parseNewEdition,
+  parseEditionAniList,
   parseVolumeEdit,
   parseVolumeSubmission,
   slugify,
@@ -77,8 +78,27 @@ test("เพิ่มฉบับไทยของเรื่องใหม�
       new_publisher: "สำนักพิมพ์ A",
       format: "manga",
       status: "ongoing",
+      anilist_id: null,
     },
   });
+});
+
+test("ฉบับไทยใส่ AniList ของตัวเองได้ (เช่นมังงะของเรื่องที่ผูกกับนิยาย)", () => {
+  const ok = parseNewEdition(from({ seriesId: "5", publisherId: "2", format: "manga", editionAnilistId: "148082" }));
+  assert.equal(ok.ok, true);
+  if (ok.ok) assert.equal(ok.data.anilist_id, 148082);
+
+  const bad = parseNewEdition(from({ seriesId: "5", publisherId: "2", format: "manga", editionAnilistId: "abc" }));
+  assert.equal(bad.ok, false);
+  if (!bad.ok) assert.deepEqual(Object.keys(bad.errors), ["editionAnilistId"]);
+});
+
+test("parseEditionAniList: ใส่ตัวเลข หรือเว้นว่างเพื่อกลับไปใช้ของเรื่อง", () => {
+  assert.deepEqual(parseEditionAniList(from({ editionId: "3", anilistId: "148082" })), { ok: true, data: { id: 3, anilist_id: 148082 } });
+  assert.deepEqual(parseEditionAniList(from({ editionId: "3", anilistId: "" })), { ok: true, data: { id: 3, anilist_id: null } });
+  const bad = parseEditionAniList(from({ editionId: "x", anilistId: "-1" }));
+  assert.equal(bad.ok, false);
+  if (!bad.ok) assert.deepEqual(Object.keys(bad.errors).sort(), ["anilistId", "editionId"]);
 });
 
 test("เรื่องใหม่ที่ไม่มีชื่ออังกฤษ ใช้ AniList ID เป็น slug", () => {

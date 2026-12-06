@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 
-import { mergeAniList, pickAuthor } from "./anilist-merge.ts";
+import { mergeAniList, mergeEditionAniList, pickAuthor } from "./anilist-merge.ts";
 
 const info = {
   id: 1,
@@ -47,4 +47,19 @@ test("เลือกผู้แต่งจากคนเขียนเร�
   assert.equal(pickAuthor(edges), "Writer");
   assert.equal(pickAuthor([edges[0]]), "Artist");
   assert.equal(pickAuthor([]), null);
+});
+
+test("ฉบับที่มี AniList ของตัวเองใช้ปกและจำนวนเล่มของฉบับนั้น แต่ชื่อเรื่องยังเป็นของเรื่อง", () => {
+  const novel = mergeAniList(
+    { id: 1, slug: "x", title_th: "เรื่องไทย", anilist_id: 2 },
+    { ...info, id: 2, cover: "/novel.jpg", color: "#111111", volumes: 11, titleEnglish: "Novel", siteUrl: "https://anilist.co/manga/2" },
+  );
+  const manga = mergeEditionAniList(novel, { ...info, id: 3, cover: "/manga.jpg", color: "#222222", volumes: null, siteUrl: "https://anilist.co/manga/3" });
+  assert.equal(manga.cover_url, "/manga.jpg");
+  assert.equal(manga.cover_color, "#222222");
+  // มังงะญี่ปุ่นยังออกไม่จบ (AniList ไม่ให้จำนวนเล่ม) ต้องไม่เอา 11 เล่มของนิยายมาแสดง
+  assert.equal(manga.jp_volumes, null);
+  assert.equal(manga.anilist_url, "https://anilist.co/manga/3");
+  assert.equal(manga.title_en, "Novel");
+  assert.equal(mergeEditionAniList(novel, undefined), novel);
 });

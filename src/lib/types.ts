@@ -39,6 +39,11 @@ export interface Edition {
   publisher_id: number;
   format: Format;
   status: EditionStatus;
+  /**
+   * AniList ของฉบับนี้ เมื่อต้นฉบับต่างจากของเรื่อง (เช่นเรื่องผูกกับนิยาย แต่ฉบับนี้เป็นมังงะ)
+   * ใส่ไว้แล้วปกและจำนวนเล่มญี่ปุ่นของฉบับนี้มาจาก ID นี้ เว้นว่าง = ใช้ของเรื่อง
+   */
+  anilist_id?: number | null;
 }
 
 /** ฉบับไทยพร้อมข้อมูลที่เกี่ยวข้อง ใช้แสดงผลในหน้าเว็บ */
@@ -53,4 +58,6 @@ export interface UpcomingVolume extends Volume {
   series: Series;
   publisher: Publisher;
   format: Format;
+  /** AniList ของฉบับที่เล่มนี้อยู่ (ดู Edition.anilist_id) */
+  edition_anilist_id?: number | null;
 }

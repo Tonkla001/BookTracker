@@ -193,6 +193,16 @@ describe("แอดมิน", () => {
     assert.ok((await as(user(ADMIN), () => count("select 1 from submissions"))) > 1);
     await as(user(ADMIN), () => db.query("insert into publishers (name) values ('สำนักพิมพ์ใหม่')"));
   });
+
+  test("ตั้ง AniList ของฉบับได้ ส่วนผู้ใช้ทั่วไปแก้ไม่ได้", async () => {
+    const set = (who: Who, id: number | null) =>
+      as(who, () => db.query("update thai_editions set anilist_id = $1 where id = 1 returning id", [id]));
+    assert.equal((await set(user(USER), 999)).rows.length, 0);
+    assert.equal((await set(user(ADMIN), 148082)).rows.length, 1);
+    const r = await as(anon, () => db.query<{ anilist_id: number | null }>("select anilist_id from thai_editions where id = 1"));
+    assert.deepEqual(r.rows, [{ anilist_id: 148082 }]);
+    assert.equal((await set(user(ADMIN), null)).rows.length, 1);
+  });
 });
 
 describe("บัญชีและปฏิทิน", () => {

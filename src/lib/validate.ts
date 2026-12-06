@@ -122,6 +122,29 @@ export interface NewEdition {
   new_publisher: string | null;
   format: Format;
   status: EditionStatus;
+  /** AniList ของฉบับนี้ ถ้าต้นฉบับต่างจากของเรื่อง (null = ใช้ของเรื่อง) */
+  anilist_id: number | null;
+}
+
+/** อ่าน AniList ID ที่เว้นว่างได้: ได้ตัวเลข, null ถ้าว่าง หรือใส่ข้อความใน errors ถ้าไม่ใช่ตัวเลข */
+function optionalAniListId(get: Get, field: string, errors: Record<string, string>): number | null {
+  const raw = get(field);
+  if (raw === null) return null;
+  const id = Number(raw);
+  if (!Number.isInteger(id) || id <= 0) {
+    errors[field] = "AniList ID ต้องเป็นตัวเลข";
+    return null;
+  }
+  return id;
+}
+
+/** แอดมินตั้ง AniList ของฉบับที่มีอยู่แล้ว (ช่องว่าง = กลับไปใช้ของเรื่อง) */
+export function parseEditionAniList(get: Get): Result<{ id: number; anilist_id: number | null }> {
+  const errors: Record<string, string> = {};
+  const id = int(get, "editionId", 1, Number.MAX_SAFE_INTEGER, errors, "ฉบับ");
+  const anilist_id = optionalAniListId(get, "anilistId", errors);
+  if (Object.keys(errors).length) return { ok: false, errors };
+  return { ok: true, data: { id, anilist_id } };
 }
 
 const FORMATS: Format[] = ["manga", "ln"];
@@ -139,10 +162,8 @@ export function parseNewEdition(get: Get): Result<NewEdition> {
   } else {
     const title_th = get("titleTh");
     const title_en = get("titleEn");
-    const anilistRaw = get("anilistId");
-    const anilist_id = anilistRaw === null ? null : Number(anilistRaw);
+    const anilist_id = optionalAniListId(get, "anilistId", errors);
     if (!title_th) errors.titleTh = "กรุณาใส่ชื่อภาษาไทย";
-    if (anilist_id !== null && (!Number.isInteger(anilist_id) || anilist_id <= 0)) errors.anilistId = "AniList ID ต้องเป็นตัวเลข";
     const slug = slugify(get("slug") ?? title_en ?? "") || (anilist_id ? `anilist-${anilist_id}` : "");
     if (!slug) errors.slug = "ใส่ชื่ออังกฤษหรือ slug (ใช้เป็นลิงก์ของหน้าเรื่อง)";
     new_series = { slug, title_th: title_th ?? "", title_en, anilist_id };
@@ -162,9 +183,10 @@ export function parseNewEdition(get: Get): Result<NewEdition> {
   if (!FORMATS.includes(format)) errors.format = "กรุณาเลือกประเภท";
   const status = (get("status") ?? "ongoing") as EditionStatus;
   if (!STATUSES.includes(status)) errors.status = "สถานะไม่ถูกต้อง";
+  const anilist_id = optionalAniListId(get, "editionAnilistId", errors);
 
   if (Object.keys(errors).length) return { ok: false, errors };
-  return { ok: true, data: { series_id, new_series, publisher_id, new_publisher, format, status } };
+  return { ok: true, data: { series_id, new_series, publisher_id, new_publisher, format, status, anilist_id } };
 }
 
 // ---------- ใส่ข้อมูลหลายเล่มพร้อมกัน (แอดมิน) ----------

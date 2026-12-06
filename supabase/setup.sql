@@ -362,6 +362,14 @@ $$;
 revoke execute on function volume_owner_counts(bigint) from public, anon;
 grant execute on function volume_owner_counts(bigint) to authenticated;
 
+-- ===== supabase/migrations/0007_edition_anilist.sql =====
+-- 0007: AniList ID ของแต่ละฉบับไทย (เว้นว่างได้)
+-- เรื่องเดียวกันอาจมีฉบับมังงะและฉบับนิยาย ซึ่งใน AniList เป็นคนละรายการ (ปกและจำนวนเล่มญี่ปุ่นไม่เท่ากัน)
+-- ฉบับที่ใส่ไว้จะใช้ปกและจำนวนเล่มญี่ปุ่นจาก ID นี้ ฉบับที่เว้นว่างใช้ของเรื่องเหมือนเดิม
+-- รันซ้ำได้
+
+alter table thai_editions add column if not exists anilist_id integer;
+
 -- สร้างอัตโนมัติจาก src/data/sample.ts ห้ามแก้ไฟล์นี้โดยตรง
 insert into publishers (id, name, website) overriding system value values
   (1, 'สำนักพิมพ์ดาวเหนือ (ตัวอย่าง)', null),

@@ -5,7 +5,7 @@ import { refresh, revalidatePath } from "next/cache";
 import { getCurrentUser } from "@/lib/auth";
 import { isAdmin } from "@/lib/submissions";
 import { getServerSupabase, isDemoMode } from "@/lib/supabase";
-import { isHttpUrl, parseIdList, parseNewEdition, parseVolumeBatch, parseVolumeEdit, parseVolumeSubmission, reader } from "@/lib/validate";
+import { isHttpUrl, parseEditionAniList, parseIdList, parseNewEdition, parseVolumeBatch, parseVolumeEdit, parseVolumeSubmission, reader } from "@/lib/validate";
 
 export type FormState = {
   ok: boolean;
@@ -154,12 +154,17 @@ export async function addEdition(_prev: FormState, formData: FormData): Promise<
     slug = data.slug;
   }
 
-  const { error } = await supabase
-    .from("thai_editions")
-    .insert({ series_id: seriesId, publisher_id: publisherId, format: d.format, status: d.status });
+  const { error } = await supabase.from("thai_editions").insert({
+    series_id: seriesId,
+    publisher_id: publisherId,
+    format: d.format,
+    status: d.status,
+    // ใส่เฉพาะเมื่อกรอก ฐานข้อมูลที่ยังไม่ได้รัน migration 0007 จะยังเพิ่มฉบับแบบไม่ใส่ได้
+    ...(d.anilist_id ? { anilist_id: d.anilist_id } : {}),
+  });
   if (error) {
     console.error("[addEdition]", error.code, error.message);
-    return { ok: false, message: "เพิ่มฉบับไทยไม่สำเร็จ" };
+    return { ok: false, message: missingEditionAniListColumn(error) ?? "เพิ่มฉบับไทยไม่สำเร็จ", values: valuesOf(formData) };
   }
   if (!slug) {
     const { data } = await supabase.from("series").select("slug").eq("id", seriesId!).single();
@@ -167,6 +172,32 @@ export async function addEdition(_prev: FormState, formData: FormData): Promise<
   }
   revalidatePath("/admin");
   return { ok: true, message: `เพิ่มแล้ว${slug ? ` ดูได้ที่ /series/${slug}` : ""} ต่อไปใส่ข้อมูลเล่มในช่อง "ใส่ข้อมูลหลายเล่ม" ด้านบน` };
+}
+
+/** ฐานข้อมูลจริงยังไม่มีคอลัมน์ thai_editions.anilist_id (ยังไม่ได้รัน migration 0007) */
+function missingEditionAniListColumn(error: { code?: string; message: string }): string | null {
+  return error.code === "PGRST204" || /anilist_id/.test(error.message)
+    ? "ฐานข้อมูลยังไม่มีช่อง AniList ของฉบับ: รัน supabase/migrations/0007_edition_anilist.sql ใน SQL Editor ก่อน"
+    : null;
+}
+
+/** แอดมินตั้ง AniList ของฉบับที่มีอยู่แล้ว (ปุ่มในหน้าเรื่อง) ช่องว่าง = กลับไปใช้ของเรื่อง */
+export async function updateEditionAniList(_prev: FormState, formData: FormData): Promise<FormState> {
+  const denied = await adminError();
+  if (denied) return { ok: false, message: denied };
+  const parsed = parseEditionAniList(reader(formData));
+  if (!parsed.ok) return { ok: false, message: "กรุณาแก้ข้อมูลที่ไฮไลต์ไว้", errors: parsed.errors, values: valuesOf(formData) };
+  const { id, anilist_id } = parsed.data;
+
+  const supabase = await getServerSupabase();
+  const { data, error } = await supabase.from("thai_editions").update({ anilist_id }).eq("id", id).select("id");
+  if (error) {
+    console.error("[updateEditionAniList]", id, error.code, error.message);
+    return { ok: false, message: missingEditionAniListColumn(error) ?? `บันทึกไม่สำเร็จ: ${error.message}`, values: valuesOf(formData) };
+  }
+  if (data.length === 0) return { ok: false, message: "ไม่พบฉบับนี้ อาจถูกลบไปแล้ว ลองรีเฟรชหน้า" };
+  refresh();
+  return { ok: true, message: anilist_id ? `ฉบับนี้ใช้ปกจาก AniList ${anilist_id} แล้ว` : "ฉบับนี้กลับไปใช้ปกของเรื่องแล้ว" };
 }
 
 // ---------- แอดมินแก้ / ลบเล่ม (ปุ่มในหน้าเรื่อง) ----------

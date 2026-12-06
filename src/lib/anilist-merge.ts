@@ -44,3 +44,19 @@ export function mergeAniList(series: Series, info: AniListInfo | undefined): Ser
     anilist_url: info.siteUrl,
   };
 }
+
+/**
+ * ข้อมูลเรื่องในมุมของฉบับที่มี AniList ของตัวเอง (เช่นฉบับมังงะของเรื่องที่ผูกกับนิยาย)
+ * ปก สีปก จำนวนเล่มญี่ปุ่น และลิงก์ AniList มาจากรายการของฉบับนี้ ชื่อเรื่องและผู้แต่งยังใช้ของเรื่อง
+ * จำนวนเล่มญี่ปุ่นไม่ถอยกลับไปใช้ของเรื่อง เพราะเป็นของต้นฉบับอีกตัว (AniList ไม่ให้ค่า = ไม่แสดง)
+ */
+export function mergeEditionAniList(series: Series, info: AniListInfo | undefined): Series {
+  if (!info) return series;
+  return {
+    ...series,
+    cover_url: info.cover ?? series.cover_url,
+    cover_color: info.color ?? series.cover_color,
+    jp_volumes: info.volumes,
+    anilist_url: info.siteUrl,
+  };
+}

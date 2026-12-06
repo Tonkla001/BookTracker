@@ -286,6 +286,22 @@ export function AddEditionForm({
         </Field>
       </div>
 
+      <Field
+        label="AniList ID ของฉบับนี้ (ไม่บังคับ)"
+        name="editionAnilistId"
+        hint="ใส่เมื่อต้นฉบับของฉบับนี้เป็นคนละรายการกับของเรื่อง เช่นเรื่องผูกกับนิยาย แต่ฉบับนี้เป็นมังงะ จะได้ปกและจำนวนเล่มญี่ปุ่นของมังงะ"
+        error={err.editionAnilistId}
+      >
+        <input
+          id="editionAnilistId"
+          name="editionAnilistId"
+          defaultValue={v.editionAnilistId}
+          inputMode="numeric"
+          aria-invalid={!!err.editionAnilistId}
+          className={input}
+        />
+      </Field>
+
       <SubmitButton className={primary}>เพิ่มฉบับไทย</SubmitButton>
       <Status state={status.visible} />
     </form>

@@ -4,7 +4,7 @@
 import { cacheLife } from "next/cache";
 import { pickAuthor, type AniListInfo, type StaffEdge } from "./anilist-merge";
 
-export { mergeAniList } from "./anilist-merge";
+export { mergeAniList, mergeEditionAniList } from "./anilist-merge";
 
 const QUERY = `query ($ids: [Int]) {
   Page(perPage: 50) {
