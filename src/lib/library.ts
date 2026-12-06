@@ -53,6 +53,22 @@ export async function getLibrary(user: CurrentUser | null): Promise<Library> {
   };
 }
 
+/**
+ * สำหรับปุ่มบุ๊กมาร์กบนการ์ด: เรื่องที่ติดตาม (null = ยังไม่ล็อกอิน)
+ * อ่านไม่สำเร็จได้ undefined การ์ดจะซ่อนปุ่มไป แทนที่จะทำให้รายการเรื่องทั้งหน้าพัง หรือแสดงสถานะผิด
+ */
+export async function getFollowedForCards(user: CurrentUser | null): Promise<Set<number> | null | undefined> {
+  if (!user) return null;
+  if (user.demo) return (await readDemo()).followed;
+  const supabase = await getServerSupabase();
+  const { data, error } = await supabase.from("follows").select("edition_id");
+  if (error) {
+    console.error("[getFollowedForCards]", error.message);
+    return undefined;
+  }
+  return new Set(data.map((r) => r.edition_id));
+}
+
 export async function setFollow(user: CurrentUser, editionId: number, on: boolean) {
   if (user.demo) {
     const lib = await readDemo();

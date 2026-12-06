@@ -4,6 +4,7 @@ import { countdownLabel, daysUntil, formatLabel, thaiDate } from "@/lib/format";
 import { isSamplePublisher, publisherLabel } from "@/lib/sample-data";
 import type { SubmissionStatus } from "@/lib/submissions";
 import type { EditionDetail, Format, Series, Volume } from "@/lib/types";
+import { FollowBookmark } from "./follow-bookmark";
 
 /** สีหลักของปกจาก AniList ใช้เป็นสีเน้นของเรื่อง (รับเฉพาะรหัสสี hex กันค่าแปลกปลอมเข้าไปใน CSS) */
 export function accentColor(series: Series): string {
@@ -102,38 +103,52 @@ export function StalledBadge({ edition, today }: { edition: EditionDetail; today
   return null;
 }
 
-/** การ์ดฉบับแปลไทยหนึ่งฉบับ ใช้ในหน้าแรกและหน้าค้นหา */
-export function EditionCard({ edition, today }: { edition: EditionDetail; today: string }) {
+/**
+ * การ์ดฉบับแปลไทยหนึ่งฉบับ ใช้ในหน้าแรกและหน้าค้นหา
+ * followed: เรื่องที่ผู้ใช้ติดตาม (null = ยังไม่ล็อกอิน, ไม่ส่งมา = ไม่แสดงปุ่มบุ๊กมาร์ก)
+ * ปุ่มบุ๊กมาร์กอยู่นอกลิงก์ของการ์ด เพราะปุ่มซ้อนในลิงก์ผิดหลัก HTML และโปรแกรมอ่านหน้าจอกดไม่ได้
+ */
+export function EditionCard({ edition, today, followed }: { edition: EditionDetail; today: string; followed?: Set<number> | null }) {
   const released = edition.volumes.filter((v) => v.release_date && v.release_date <= today);
   const next = edition.volumes.find((v) => !v.release_date || v.release_date > today);
   return (
-    <Link
-      href={`/series/${edition.series.slug}`}
-      className="card-glow reveal group flex flex-col gap-2 rounded-xl border border-slate-800 bg-slate-900 p-3"
+    <div
+      className="card-glow reveal group relative flex flex-col rounded-xl border border-slate-800 bg-slate-900"
       style={{ "--glow": accentColor(edition.series) } as React.CSSProperties}
     >
-      <div className="shine rounded-lg">
-        <div className="transition-transform duration-500 group-hover:scale-105">
-          <Cover series={edition.series} />
+      <Link href={`/series/${edition.series.slug}`} className="flex flex-1 flex-col gap-2 rounded-xl p-3">
+        <div className="shine rounded-lg">
+          <div className="transition-transform duration-500 group-hover:scale-105">
+            <Cover series={edition.series} />
+          </div>
         </div>
-      </div>
-      <div className="flex flex-wrap gap-1">
-        <FormatBadge format={edition.format} />
-        <StalledBadge edition={edition} today={today} />
-        {isSamplePublisher(edition.publisher) && <SampleBadge />}
-      </div>
-      <h3 className="font-semibold leading-snug group-hover:text-blue-400">{edition.series.title_th}</h3>
-      <p className="text-xs text-slate-400">{publisherLabel(edition.publisher)}</p>
-      <p className="mt-auto text-sm text-slate-300">
-        {released.length > 0 ? <>ไทยออกถึงเล่ม {released[released.length - 1].number}</> : "ไทยยังไม่ออก"}
-        {edition.series.jp_volumes ? <span className="text-slate-400"> / ญี่ปุ่น {edition.series.jp_volumes}</span> : null}
-      </p>
-      {next && (
-        <p className="text-xs text-blue-400">
-          เล่ม {next.number}: {thaiDate(next.release_date)}
+        <div className="flex flex-wrap gap-1">
+          <FormatBadge format={edition.format} />
+          <StalledBadge edition={edition} today={today} />
+          {isSamplePublisher(edition.publisher) && <SampleBadge />}
+        </div>
+        <h3 className="font-semibold leading-snug group-hover:text-blue-400">{edition.series.title_th}</h3>
+        <p className="text-xs text-slate-400">{publisherLabel(edition.publisher)}</p>
+        <p className="mt-auto text-sm text-slate-300">
+          {released.length > 0 ? <>ไทยออกถึงเล่ม {released[released.length - 1].number}</> : "ไทยยังไม่ออก"}
+          {edition.series.jp_volumes ? <span className="text-slate-400"> / ญี่ปุ่น {edition.series.jp_volumes}</span> : null}
         </p>
+        {next && (
+          <p className="text-xs text-blue-400">
+            เล่ม {next.number}: {thaiDate(next.release_date)}
+          </p>
+        )}
+      </Link>
+      {followed !== undefined && (
+        <div className="absolute right-5 top-5 z-10">
+          <FollowBookmark
+            editionId={edition.id}
+            label={`${edition.series.title_th} (${formatLabel[edition.format]})`}
+            following={followed === null ? null : followed.has(edition.id)}
+          />
+        </div>
       )}
-    </Link>
+    </div>
   );
 }
 

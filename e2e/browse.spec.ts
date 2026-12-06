@@ -17,6 +17,12 @@ test("ยังไม่ล็อกอิน กดติดตามแล้�
   await expect(page).toHaveURL(/\/login/);
 });
 
+test("ยังไม่ล็อกอิน กดบุ๊กมาร์กบนการ์ดหน้าแรกแล้วพาไปหน้าเข้าสู่ระบบ", async ({ page }) => {
+  await page.goto("/");
+  await page.getByRole("link", { name: /^ติดตาม .*Frieren \(มังงะ\)$/ }).click();
+  await expect(page).toHaveURL(/\/login/);
+});
+
 test("หน้าชั้นหนังสือต้องล็อกอินก่อน", async ({ page }) => {
   await page.goto("/shelf");
   await expect(page).toHaveURL(/\/login/);

@@ -5,6 +5,7 @@ import { GuestButton } from "@/components/GuestButton";
 import { SearchBox } from "@/components/SearchBox";
 import { CardGridSkeleton, CountdownBadge, Cover, EditionCard, FormatBadge, PublisherName } from "@/components/ui";
 import { getCurrentUser } from "@/lib/auth";
+import { getFollowedForCards } from "@/lib/library";
 import { getRecentVolumes, getUpcomingVolumes, searchEditions, todayInBangkok } from "@/lib/data";
 import { realFirst } from "@/lib/sample-data";
 import { baht, thaiDate } from "@/lib/format";
@@ -161,11 +162,12 @@ function VolumeList({ volumes, today }: { volumes: UpcomingVolume[]; today: stri
 async function AllEditions() {
   await connection();
   const today = todayInBangkok();
-  const editions = realFirst(await searchEditions());
+  const [all, followed] = await Promise.all([searchEditions(), getCurrentUser().then(getFollowedForCards)]);
+  const editions = realFirst(all);
   return (
     <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-5">
       {editions.map((e) => (
-        <EditionCard key={e.id} edition={e} today={today} />
+        <EditionCard key={e.id} edition={e} today={today} followed={followed} />
       ))}
     </div>
   );

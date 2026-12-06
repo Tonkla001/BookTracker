@@ -55,7 +55,7 @@
   transition: transform 0.25s ease, box-shadow 0.25s ease, border-color 0.25s ease;
 }
 .card-glow:hover,
-.card-glow:focus-visible {
+.card-glow:has(:focus-visible) {
   transform: translateY(-4px);
   border-color: color-mix(in srgb, var(--glow, #3b82f6) 55%, transparent);
   box-shadow: 0 18px 40px -18px var(--glow, #3b82f6);

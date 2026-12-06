@@ -3,7 +3,9 @@ import { Suspense } from "react";
 import { connection } from "next/server";
 import { SearchBox } from "@/components/SearchBox";
 import { CardGridSkeleton, EditionCard } from "@/components/ui";
+import { getCurrentUser } from "@/lib/auth";
 import { searchEditions, todayInBangkok } from "@/lib/data";
+import { getFollowedForCards } from "@/lib/library";
 import { isSamplePublisher, realFirst } from "@/lib/sample-data";
 
 export default function SearchPage(props: PageProps<"/search">) {
@@ -23,7 +25,8 @@ async function Results({ searchParams }: { searchParams: PageProps<"/search">["s
   const query = typeof q === "string" ? q.trim() : "";
   const hideSample = real === "1";
   const today = todayInBangkok();
-  const all = realFirst(await searchEditions(query));
+  const [found, followed] = await Promise.all([searchEditions(query), getCurrentUser().then(getFollowedForCards)]);
+  const all = realFirst(found);
   const sampleCount = all.filter((e) => isSamplePublisher(e.publisher)).length;
   const editions = hideSample ? all.filter((e) => !isSamplePublisher(e.publisher)) : all;
   const toggleHref = `/search?${new URLSearchParams({ ...(query ? { q: query } : {}), ...(hideSample ? {} : { real: "1" }) })}`;
@@ -47,7 +50,7 @@ async function Results({ searchParams }: { searchParams: PageProps<"/search">["s
           <h2 id="results-heading" className="sr-only">ผลการค้นหา</h2>
           <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-5">
             {editions.map((e) => (
-              <EditionCard key={e.id} edition={e} today={today} />
+              <EditionCard key={e.id} edition={e} today={today} followed={followed} />
             ))}
           </div>
         </section>

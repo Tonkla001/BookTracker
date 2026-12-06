@@ -69,3 +69,28 @@ test("ดาวน์โหลดข้อมูลของฉัน และ�
   await page.goto("/shelf");
   await expect(page).toHaveURL(/\/login/);
 });
+
+test("ติดตามจากปุ่มบุ๊กมาร์กบนการ์ดหน้าแรก แล้วเรื่องขึ้นในชั้นหนังสือ", async ({ page }) => {
+  await startGuest(page);
+  await page.goto("/");
+  // ฉบับไลท์โนเวลออกมาไม่กี่เล่ม จึงไม่อยู่ใน 3 เรื่องที่บัญชีทดลองติดตามให้ตั้งแต่แรก (เลือกเรื่องที่ออกเยอะที่สุด)
+  const bookmark = page.getByRole("button", { name: /^ติดตาม .*หมอยาตำรับโคมแดง \(ไลท์โนเวล\)$/ });
+  await expect(bookmark).toHaveAttribute("aria-pressed", "false");
+
+  await bookmark.click();
+  await expect(bookmark).toHaveAttribute("aria-pressed", "true");
+  await expect(page.getByText(/ติดตาม .*หมอยาตำรับโคมแดง \(ไลท์โนเวล\) แล้ว ดูได้ที่หน้าชั้นหนังสือ/)).toBeVisible();
+
+  // บันทึกจริง ไม่ใช่แค่เปลี่ยนบนหน้าจอ: รีโหลดแล้วยังติดตามอยู่ และขึ้นในชั้นหนังสือ
+  await page.reload();
+  await expect(bookmark).toHaveAttribute("aria-pressed", "true");
+  await page.goto("/shelf");
+  await expect(page.getByText("4 เรื่อง").first()).toBeVisible();
+  await expect(page.getByText(/หมอยาตำรับโคมแดง/).first()).toBeVisible();
+
+  // กดซ้ำจากหน้าค้นหาเพื่อเลิกติดตาม
+  await page.goto("/search?q=หมอยา");
+  await bookmark.click();
+  await expect(bookmark).toHaveAttribute("aria-pressed", "false");
+  await expect(page.getByText(/เลิกติดตาม .*หมอยาตำรับโคมแดง \(ไลท์โนเวล\) แล้ว/)).toBeVisible();
+});
