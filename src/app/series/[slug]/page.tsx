@@ -10,6 +10,8 @@ import { accentColor, Cover, FormatBadge, SampleBadge, StalledBadge, VolumeSpine
 import { isSamplePublisher, publisherLabel } from "@/lib/sample-data";
 import { getCurrentUser } from "@/lib/auth";
 import { getLibrary, type Library } from "@/lib/library";
+import { getVolumeOwnerCounts, isAdmin } from "@/lib/submissions";
+import { VolumeAdminControls } from "@/components/volume-admin";
 import { getSeriesBySlug, todayInBangkok } from "@/lib/data";
 import { baht, statusLabel, thaiDate } from "@/lib/format";
 import { checkStalled } from "@/lib/stalled";
@@ -33,6 +35,8 @@ async function SeriesDetail({ params }: { params: PageProps<"/series/[slug]">["p
   const user = await getCurrentUser();
   const library = user ? await getLibrary(user) : null;
   const accent = accentColor(series);
+  // แอดมินเห็นปุ่มแก้ไข/ลบในแต่ละเล่ม พร้อมจำนวนผู้ใช้ที่มีเล่มนั้น (เตือนก่อนลบ)
+  const ownerCounts = (await isAdmin(user)) ? await Promise.all(editions.map((e) => getVolumeOwnerCounts(e.id))) : null;
 
   return (
     <div className="flex flex-col gap-8">
@@ -80,8 +84,16 @@ async function SeriesDetail({ params }: { params: PageProps<"/series/[slug]">["p
         </div>
       </section>
 
-      {editions.map((e) => (
-        <EditionSection key={e.id} edition={e} today={today} jpVolumes={series.jp_volumes ?? null} library={library} accent={accent} />
+      {editions.map((e, i) => (
+        <EditionSection
+          key={e.id}
+          edition={e}
+          today={today}
+          jpVolumes={series.jp_volumes ?? null}
+          library={library}
+          accent={accent}
+          owners={ownerCounts?.[i] ?? null}
+        />
       ))}
     </div>
   );
@@ -93,6 +105,7 @@ function EditionSection({
   jpVolumes,
   library,
   accent,
+  owners,
 }: {
   edition: EditionDetail;
   accent: string;
@@ -100,6 +113,8 @@ function EditionSection({
   jpVolumes: number | null;
   /** null = ยังไม่ได้ล็อกอิน */
   library: Library | null;
+  /** null = ไม่ใช่แอดมิน (ไม่แสดงปุ่มแก้ไข/ลบ) */
+  owners: Map<number, number> | null;
 }) {
   const following = library?.followed.has(edition.id) ?? false;
   const ownedCount = library ? edition.volumes.filter((v) => library.owned.has(v.id)).length : 0;
@@ -221,6 +236,7 @@ function EditionSection({
             <th className="py-2 font-normal">วันวางขาย</th>
             <th className="py-2 text-right font-normal">ราคา</th>
             {library && <th className="w-24 py-2 text-right font-normal">ของฉัน</th>}
+            {owners && <th className="w-24 py-2 text-right font-normal">แอดมิน</th>}
           </tr>
         </thead>
         <tbody>
@@ -248,6 +264,11 @@ function EditionSection({
                 {library && (
                   <td className="py-2 text-right">
                     {!upcoming && <OwnedToggle volumeId={v.id} owned={library.owned.has(v.id)} />}
+                  </td>
+                )}
+                {owners && (
+                  <td className="whitespace-nowrap py-2 pl-2 text-right">
+                    <VolumeAdminControls volume={v} title={edition.series.title_th} owners={owners.get(v.id) ?? 0} />
                   </td>
                 )}
               </tr>

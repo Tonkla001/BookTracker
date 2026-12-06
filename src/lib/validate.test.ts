@@ -1,6 +1,16 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { isHttpUrl, parseIdList, safeNextPath, parseNewEdition, parseVolumeSubmission, slugify, parseFlexibleDate, parseVolumeBatch } from "./validate.ts";
+import {
+  isHttpUrl,
+  parseIdList,
+  safeNextPath,
+  parseNewEdition,
+  parseVolumeEdit,
+  parseVolumeSubmission,
+  slugify,
+  parseFlexibleDate,
+  parseVolumeBatch,
+} from "./validate.ts";
 
 // เหมือน reader(): ช่องว่างเปล่าถือเป็น null
 const from = (o: Record<string, string>) => (k: string) => o[k]?.trim() || null;
@@ -160,6 +170,20 @@ test("parseIdList เก็บเฉพาะจำนวนเต็มบว�
   assert.deepEqual(parseIdList(["1", "2", "3", "4"], 2), [1, 2]);
   assert.deepEqual(parseIdList([new Blob(["5"]), "5"]), [5]);
   assert.deepEqual(parseIdList([]), []);
+});
+
+test("parseVolumeEdit: แก้วันที่ ราคา ลิงก์ และล้างวันที่/ราคาได้ แต่ต้องมีลิงก์ที่มา", () => {
+  assert.deepEqual(parseVolumeEdit(from({ id: "7", releaseDate: "2026-12-31", price: "265", sourceUrl: "https://example.com/p" })), {
+    ok: true,
+    data: { id: 7, release_date: "2026-12-31", price: 265, source_url: "https://example.com/p" },
+  });
+  assert.deepEqual(parseVolumeEdit(from({ id: "7", sourceUrl: "https://example.com/p" })), {
+    ok: true,
+    data: { id: 7, release_date: null, price: null, source_url: "https://example.com/p" },
+  });
+  const bad = parseVolumeEdit(from({ id: "0", releaseDate: "2026-02-30", price: "-1", sourceUrl: "" }));
+  assert.equal(bad.ok, false);
+  if (!bad.ok) assert.deepEqual(Object.keys(bad.errors).sort(), ["id", "price", "releaseDate", "sourceUrl"]);
 });
 
 test("safeNextPath รับเฉพาะ path ภายในเว็บ", () => {

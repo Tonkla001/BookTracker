@@ -75,6 +75,33 @@ export function parseVolumeSubmission(get: Get): Result<VolumeSubmission> {
   return { ok: true, data: { edition_id, volume_number, release_date, price, source_url, note } };
 }
 
+export interface VolumeEdit {
+  id: number;
+  release_date: string | null;
+  price: number | null;
+  source_url: string;
+}
+
+/** แอดมินแก้เล่มที่มีอยู่: วันวางขาย ราคา และลิงก์ที่มา (ทุกเล่มต้องมีที่มา จึงเว้นลิงก์ว่างไม่ได้) */
+export function parseVolumeEdit(get: Get): Result<VolumeEdit> {
+  const errors: Record<string, string> = {};
+  const id = int(get, "id", 1, Number.MAX_SAFE_INTEGER, errors, "เล่ม");
+
+  const release_date = get("releaseDate");
+  if (release_date && !isRealDate(release_date)) errors.releaseDate = "วันที่ไม่ถูกต้อง";
+
+  const priceRaw = get("price");
+  const price = priceRaw === null ? null : Number(priceRaw);
+  if (price !== null && (!Number.isFinite(price) || price < 0 || price > 100000)) errors.price = "ราคาไม่ถูกต้อง";
+
+  const source_url = get("sourceUrl") ?? "";
+  if (!source_url) errors.sourceUrl = "กรุณาใส่ลิงก์ประกาศของสำนักพิมพ์";
+  else if (!isHttpUrl(source_url)) errors.sourceUrl = "ลิงก์ต้องขึ้นต้นด้วย https://";
+
+  if (Object.keys(errors).length) return { ok: false, errors };
+  return { ok: true, data: { id, release_date, price, source_url } };
+}
+
 /** ทำ slug สำหรับ URL จากชื่ออังกฤษ เช่น "Spy x Family" → "spy-x-family" */
 export function slugify(text: string): string {
   return text

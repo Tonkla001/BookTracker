@@ -163,6 +163,32 @@ describe("แอดมิน", () => {
     ]);
   });
 
+  test("แก้และลบเล่มได้ เห็นจำนวนคนที่มีเล่มนั้น ส่วนคนอื่นแก้หรือลบไม่ได้", async () => {
+    const vol = (
+      await db.query<{ id: number }>("insert into volumes (edition_id, number, release_date, price) values (1, 60, '2026-05-01', 100) returning id")
+    ).rows[0].id;
+    await db.query("insert into owned_volumes (user_id, volume_id) values ($1, $2)", [USER, vol]);
+
+    // ผู้ใช้ทั่วไป: RLS ไม่ให้เห็นแถวที่จะแก้/ลบ จึงไม่มีแถวไหนถูกแตะ (ไม่ใช่ error)
+    for (const who of [user(USER), anon]) {
+      const upd = await as(who, () => db.query("update volumes set price = 1 where id = $1", [vol])).catch((e) => e);
+      const del = await as(who, () => db.query("delete from volumes where id = $1", [vol])).catch((e) => e);
+      assert.ok(upd instanceof Error || upd.affectedRows === 0);
+      assert.ok(del instanceof Error || del.affectedRows === 0);
+    }
+    assert.deepEqual((await rpc(user(USER), "volume_owner_counts", { for_edition: 1 })).rows, []);
+    await assert.rejects(rpc(anon, "volume_owner_counts", { for_edition: 1 }), /permission denied/);
+
+    // แอดมิน
+    const counts = await rpc(user(ADMIN), "volume_owner_counts", { for_edition: 1 });
+    assert.ok(counts.rows.some((r) => JSON.stringify(r) === JSON.stringify({ volume_id: vol, owners: 1 })));
+    const upd = await as(user(ADMIN), () => db.query("update volumes set price = 120, release_date = null where id = $1 returning id", [vol]));
+    assert.equal(upd.rows.length, 1);
+    const del = await as(user(ADMIN), () => db.query("delete from volumes where id = $1 returning id", [vol]));
+    assert.equal(del.rows.length, 1);
+    assert.equal(await count("select 1 from owned_volumes where volume_id = $1", [vol]), 0);
+  });
+
   test("เห็นคำขอทุกคน และเพิ่มสำนักพิมพ์ได้", async () => {
     assert.ok((await as(user(ADMIN), () => count("select 1 from submissions"))) > 1);
     await as(user(ADMIN), () => db.query("insert into publishers (name) values ('สำนักพิมพ์ใหม่')"));

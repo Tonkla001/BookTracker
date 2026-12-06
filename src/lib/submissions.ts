@@ -39,6 +39,20 @@ export async function isAdmin(user: CurrentUser | null): Promise<boolean> {
   return data === true;
 }
 
+/**
+ * สำหรับแอดมิน: จำนวนผู้ใช้ที่ติ๊ก "มีแล้ว" แต่ละเล่มของฉบับไทยนี้ (volume id → จำนวน) ใช้เตือนก่อนลบเล่ม
+ * ถ้ายังไม่ได้รัน 0006_volume_owner_counts.sql ได้ Map ว่าง ปุ่มลบยังใช้ได้ แค่ไม่มีตัวเลขเตือน
+ */
+export async function getVolumeOwnerCounts(editionId: number): Promise<Map<number, number>> {
+  const supabase = await getServerSupabase();
+  const { data, error } = await supabase.rpc("volume_owner_counts", { for_edition: editionId });
+  if (error) {
+    console.error("[getVolumeOwnerCounts]", error.message);
+    return new Map();
+  }
+  return new Map((data as { volume_id: number; owners: number }[]).map((r) => [r.volume_id, r.owners]));
+}
+
 /** ข้อมูลที่ผู้ใช้คนนี้ส่ง ล่าสุดก่อน */
 export async function getMySubmissions(user: CurrentUser): Promise<Submission[]> {
   if (user.demo) return [];

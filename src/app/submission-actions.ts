@@ -5,7 +5,7 @@ import { refresh, revalidatePath } from "next/cache";
 import { getCurrentUser } from "@/lib/auth";
 import { isAdmin } from "@/lib/submissions";
 import { getServerSupabase, isDemoMode } from "@/lib/supabase";
-import { isHttpUrl, parseIdList, parseNewEdition, parseVolumeBatch, parseVolumeSubmission, reader } from "@/lib/validate";
+import { isHttpUrl, parseIdList, parseNewEdition, parseVolumeBatch, parseVolumeEdit, parseVolumeSubmission, reader } from "@/lib/validate";
 
 export type FormState = {
   ok: boolean;
@@ -167,6 +167,44 @@ export async function addEdition(_prev: FormState, formData: FormData): Promise<
   }
   revalidatePath("/admin");
   return { ok: true, message: `เพิ่มแล้ว${slug ? ` ดูได้ที่ /series/${slug}` : ""} ต่อไปใส่ข้อมูลเล่มในช่อง "ใส่ข้อมูลหลายเล่ม" ด้านบน` };
+}
+
+// ---------- แอดมินแก้ / ลบเล่ม (ปุ่มในหน้าเรื่อง) ----------
+
+export async function updateVolume(_prev: FormState, formData: FormData): Promise<FormState> {
+  const denied = await adminError();
+  if (denied) return { ok: false, message: denied };
+  const parsed = parseVolumeEdit(reader(formData));
+  if (!parsed.ok) return { ok: false, message: "กรุณาแก้ข้อมูลที่ไฮไลต์ไว้", errors: parsed.errors, values: valuesOf(formData) };
+  const { id, ...fields } = parsed.data;
+
+  const supabase = await getServerSupabase();
+  // select() เพื่อรู้ว่ามีแถวถูกแก้จริงไหม: ถ้า RLS ไม่ให้แก้ Supabase จะไม่ error แต่ไม่มีแถวไหนเปลี่ยน
+  const { data, error } = await supabase.from("volumes").update(fields).eq("id", id).select("number");
+  if (error) {
+    console.error("[updateVolume]", id, error.code, error.message);
+    return { ok: false, message: `บันทึกไม่สำเร็จ: ${error.message}`, values: valuesOf(formData) };
+  }
+  if (data.length === 0) return { ok: false, message: "ไม่พบเล่มนี้ อาจถูกลบไปแล้ว ลองรีเฟรชหน้า" };
+  refresh();
+  return { ok: true, message: `บันทึกเล่ม ${data[0].number} แล้ว` };
+}
+
+export async function deleteVolume(_prev: FormState, formData: FormData): Promise<FormState> {
+  const denied = await adminError();
+  if (denied) return { ok: false, message: denied };
+  const id = Number(formData.get("id"));
+  if (!Number.isInteger(id) || id <= 0) return { ok: false, message: "ไม่พบเล่มนี้ ลองรีเฟรชหน้า" };
+
+  const supabase = await getServerSupabase();
+  const { data, error } = await supabase.from("volumes").delete().eq("id", id).select("number");
+  if (error) {
+    console.error("[deleteVolume]", id, error.code, error.message);
+    return { ok: false, message: `ลบไม่สำเร็จ: ${error.message}` };
+  }
+  if (data.length === 0) return { ok: false, message: "ไม่พบเล่มนี้ อาจถูกลบไปแล้ว ลองรีเฟรชหน้า" };
+  refresh();
+  return { ok: true, message: `ลบเล่ม ${data[0].number} แล้ว` };
 }
 
 // ---------- แอดมินใส่ข้อมูลหลายเล่มพร้อมกัน ----------
