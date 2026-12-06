@@ -11,7 +11,7 @@ import { isSamplePublisher, publisherLabel } from "@/lib/sample-data";
 import { getCurrentUser } from "@/lib/auth";
 import { getLibrary, type Library } from "@/lib/library";
 import { getVolumeOwnerCounts, isAdmin } from "@/lib/submissions";
-import { EditionAniListControl, VolumeAdminControls } from "@/components/volume-admin";
+import { EditionAniListControl, EditionDeleteControl, VolumeAdminControls } from "@/components/volume-admin";
 import { getSeriesBySlug, todayInBangkok } from "@/lib/data";
 import { baht, formatLabel, statusLabel, thaiDate } from "@/lib/format";
 import { checkStalled } from "@/lib/stalled";
@@ -146,14 +146,23 @@ function EditionSection({
         <span className="text-sm text-slate-400">· {statusLabel[edition.status]}</span>
         <StalledBadge edition={edition} today={today} />
         {/* มือถือ: ปุ่มลงมาเป็นแถวเต็มความกว้าง ปุ่มหลักยืดเท่ากัน และใช้ข้อความสั้นลงไม่ให้ตัดบรรทัด */}
-        <div className="flex w-full items-center gap-2 whitespace-nowrap sm:ml-auto sm:w-auto">
-          {owners && (
+        {/* ปุ่มแอดมินแยกแถวบนมือถือ ไม่ให้แถวปุ่มหลัก (ห้ามตัดบรรทัด) ล้นจนปุ่มติดตามถูกตัด */}
+        {owners && (
+          <div className="flex w-full items-center gap-1 whitespace-nowrap sm:ml-auto sm:w-auto">
             <EditionAniListControl
               editionId={edition.id}
               anilistId={edition.anilist_id ?? null}
               label={`${edition.series.title_th} (${formatLabel[edition.format]})`}
             />
-          )}
+            <EditionDeleteControl
+              editionId={edition.id}
+              label={`${edition.series.title_th} (${formatLabel[edition.format]})`}
+              volumes={edition.volumes.length}
+              owned={[...owners.values()].reduce((a, b) => a + b, 0)}
+            />
+          </div>
+        )}
+        <div className={`flex w-full items-center gap-2 whitespace-nowrap sm:w-auto ${owners ? "" : "sm:ml-auto"}`}>
           <Link
             href={`/submit?edition=${edition.id}`}
             className="rounded-lg px-2 py-1.5 text-sm text-slate-400 hover:bg-slate-800 hover:text-slate-100 sm:px-3"

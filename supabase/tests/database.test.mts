@@ -203,6 +203,22 @@ describe("แอดมิน", () => {
     assert.deepEqual(r.rows, [{ anilist_id: 148082 }]);
     assert.equal((await set(user(ADMIN), null)).rows.length, 1);
   });
+
+  test("ลบฉบับที่เพิ่มซ้ำได้ ของที่ผูกกับฉบับหายตาม ส่วนผู้ใช้ทั่วไปลบไม่ได้", async () => {
+    const e = (await db.query<{ id: number }>("insert into thai_editions (series_id, publisher_id, format) values (1, 1, 'ln') returning id")).rows[0].id;
+    const v = (await db.query<{ id: number }>("insert into volumes (edition_id, number) values ($1, 1) returning id", [e])).rows[0].id;
+    await db.query("insert into follows (user_id, edition_id) values ($1, $2)", [USER, e]);
+    await db.query("insert into owned_volumes (user_id, volume_id) values ($1, $2)", [USER, v]);
+
+    const del = (who: Who) => as(who, () => db.query("delete from thai_editions where id = $1 returning id", [e]));
+    assert.equal((await del(user(USER))).rows.length, 0);
+    assert.equal((await del(user(ADMIN))).rows.length, 1);
+    assert.equal(await count("select 1 from volumes where edition_id = $1", [e]), 0);
+    assert.equal(await count("select 1 from follows where edition_id = $1", [e]), 0);
+    assert.equal(await count("select 1 from owned_volumes where volume_id = $1", [v]), 0);
+    // ฉบับอื่นของเรื่องเดียวกันไม่โดนลบไปด้วย
+    assert.equal(await count("select 1 from thai_editions where id = 1"), 1);
+  });
 });
 
 describe("บัญชีและปฏิทิน", () => {

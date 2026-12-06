@@ -200,6 +200,38 @@ export async function updateEditionAniList(_prev: FormState, formData: FormData)
   return { ok: true, message: anilist_id ? `ฉบับนี้ใช้ปกจาก AniList ${anilist_id} แล้ว` : "ฉบับนี้กลับไปใช้ปกของเรื่องแล้ว" };
 }
 
+/**
+ * แอดมินลบฉบับไทย (ปุ่มในหน้าเรื่อง) เช่นฉบับที่เพิ่มซ้ำโดยไม่ตั้งใจ
+ * ฐานข้อมูลลบของที่ผูกกับฉบับนี้ตามไปด้วย (on delete cascade): เล่ม การติดตาม เล่มที่ผู้ใช้ติ๊กมีแล้ว และคำขอที่ส่งมา
+ * ฉบับที่มีเล่มแล้วต้องพิมพ์ยืนยัน กันกดลบฉบับจริงพลาด
+ */
+export async function deleteEdition(_prev: FormState, formData: FormData): Promise<FormState> {
+  const denied = await adminError();
+  if (denied) return { ok: false, message: denied };
+  const id = Number(formData.get("editionId"));
+  if (!Number.isInteger(id) || id <= 0) return { ok: false, message: "ไม่พบฉบับนี้ ลองรีเฟรชหน้า" };
+
+  const supabase = await getServerSupabase();
+  const vols = await supabase.from("volumes").select("id", { count: "exact", head: true }).eq("edition_id", id);
+  if (vols.error) {
+    console.error("[deleteEdition] count", id, vols.error.message);
+    return { ok: false, message: "อ่านข้อมูลฉบับไม่สำเร็จ ลองใหม่อีกครั้ง" };
+  }
+  if ((vols.count ?? 0) > 0 && String(formData.get("confirm") ?? "").trim() !== "ลบฉบับ") {
+    return { ok: false, message: `ฉบับนี้มี ${vols.count} เล่ม พิมพ์ "ลบฉบับ" เพื่อยืนยัน`, errors: { confirm: "พิมพ์ ลบฉบับ" } };
+  }
+
+  const { data, error } = await supabase.from("thai_editions").delete().eq("id", id).select("id");
+  if (error) {
+    console.error("[deleteEdition]", id, error.code, error.message);
+    return { ok: false, message: `ลบไม่สำเร็จ: ${error.message}` };
+  }
+  if (data.length === 0) return { ok: false, message: "ไม่พบฉบับนี้ อาจถูกลบไปแล้ว ลองรีเฟรชหน้า" };
+  revalidatePath("/admin");
+  refresh();
+  return { ok: true, message: "ลบฉบับแล้ว" };
+}
+
 // ---------- แอดมินแก้ / ลบเล่ม (ปุ่มในหน้าเรื่อง) ----------
 
 export async function updateVolume(_prev: FormState, formData: FormData): Promise<FormState> {

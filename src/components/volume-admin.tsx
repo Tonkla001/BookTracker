@@ -1,7 +1,7 @@
 "use client";
 
-import { useActionState, useEffect, useId, useRef } from "react";
-import { deleteVolume, updateEditionAniList, updateVolume, type FormState } from "@/app/submission-actions";
+import { useActionState, useEffect, useId, useRef, useState } from "react";
+import { deleteEdition, deleteVolume, updateEditionAniList, updateVolume, type FormState } from "@/app/submission-actions";
 import { SubmitButton } from "./buttons";
 import { toast } from "./toast";
 
@@ -29,6 +29,7 @@ function withToast(fn: (prev: FormState, form: FormData) => Promise<FormState>) 
 const updateWithToast = withToast(updateVolume);
 const deleteWithToast = withToast(deleteVolume);
 const editionAniListWithToast = withToast(updateEditionAniList);
+const deleteEditionWithToast = withToast(deleteEdition);
 
 /**
  * ปุ่มแก้ไข / ลบ เล่ม สำหรับแอดมิน อยู่ท้ายแถวในตารางเล่มของหน้าเรื่อง
@@ -206,6 +207,82 @@ export function EditionAniListControl({ editionId, anilistId, label }: { edition
           <div className="mt-1 flex gap-2">
             <SubmitButton className="flex-1 rounded-lg bg-blue-600 px-4 py-2 text-sm font-semibold text-white hover:bg-blue-700">
               บันทึก
+            </SubmitButton>
+            <button
+              type="button"
+              onClick={() => dialog.current?.close()}
+              className="rounded-lg border border-slate-700 px-4 py-2 text-sm hover:bg-slate-800"
+            >
+              ยกเลิก
+            </button>
+          </div>
+        </form>
+      </dialog>
+    </>
+  );
+}
+
+/**
+ * ปุ่มแอดมินลบทั้งฉบับ อยู่ที่หัวของแต่ละฉบับในหน้าเรื่อง (เช่นฉบับที่เพิ่มซ้ำ)
+ * ฉบับที่ยังไม่มีเล่มลบได้เลย ฉบับที่มีเล่มแล้วต้องพิมพ์ "ลบฉบับ" ก่อน (ฝั่งเซิร์ฟเวอร์เช็กซ้ำอีกชั้น)
+ * owned = จำนวนครั้งที่ผู้ใช้ติ๊ก "มีแล้ว" ในฉบับนี้รวมทุกเล่ม
+ */
+export function EditionDeleteControl({ editionId, label, volumes, owned }: { editionId: number; label: string; volumes: number; owned: number }) {
+  const dialog = useRef<HTMLDialogElement>(null);
+  const [state, action] = useActionState(deleteEditionWithToast, null);
+  const [typed, setTyped] = useState("");
+  const ids = useId();
+
+  useEffect(() => {
+    if (state?.ok) dialog.current?.close();
+  }, [state]);
+  const needsConfirm = volumes > 0;
+
+  return (
+    <>
+      <button
+        type="button"
+        onClick={() => dialog.current?.showModal()}
+        aria-label={`ลบฉบับ ${label}`}
+        className="rounded-lg px-2 py-1.5 text-sm text-red-300/80 hover:bg-red-500/10 hover:text-red-300"
+      >
+        ลบฉบับ
+      </button>
+      <dialog ref={dialog} aria-labelledby={`${ids}-title`} className={dialogClass} onClose={() => setTyped("")}>
+        <form action={action} className="flex flex-col gap-3 text-left">
+          <h2 id={`${ids}-title`} className="text-lg font-bold">
+            ลบฉบับ {label}?
+          </h2>
+          <input type="hidden" name="editionId" value={editionId} />
+          {needsConfirm ? (
+            <>
+              <p className="text-sm text-slate-300">
+                ฉบับนี้มี {volumes} เล่ม ข้อมูลเล่มทั้งหมด การติดตามของผู้ใช้ และคำขอที่ส่งมาของฉบับนี้จะถูกลบด้วย ลบแล้วกู้คืนไม่ได้
+              </p>
+              {owned > 0 && (
+                <p className="rounded-lg bg-amber-500/10 p-2 text-sm text-amber-200">
+                  ผู้ใช้ติ๊ก &quot;มีแล้ว&quot; ในฉบับนี้รวม {owned} เล่ม ข้อมูลนั้นจะหายไปด้วย
+                </p>
+              )}
+              <label className="flex flex-col gap-1 text-sm">
+                พิมพ์ &quot;ลบฉบับ&quot; เพื่อยืนยัน
+                <input name="confirm" value={typed} onChange={(e) => setTyped(e.target.value)} autoComplete="off" className={inputClass} />
+              </label>
+            </>
+          ) : (
+            <p className="text-sm text-slate-300">ฉบับนี้ยังไม่มีเล่ม ลบแล้วการติดตามของผู้ใช้ที่ติดตามฉบับนี้ไว้จะหายไปด้วย และกู้คืนไม่ได้</p>
+          )}
+          {state && !state.ok && (
+            <p role="alert" className="rounded-lg bg-red-500/10 p-2 text-sm text-red-300">
+              {state.message}
+            </p>
+          )}
+          <div className="mt-1 flex gap-2">
+            <SubmitButton
+              disabled={needsConfirm && typed.trim() !== "ลบฉบับ"}
+              className="flex-1 rounded-lg bg-red-600 px-4 py-2 text-sm font-semibold text-white hover:bg-red-700 disabled:cursor-not-allowed disabled:opacity-50"
+            >
+              ลบฉบับนี้
             </SubmitButton>
             <button
               type="button"
