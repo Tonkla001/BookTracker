@@ -173,11 +173,14 @@ function announcement(get: Get, errors: Record<string, string>): EditionAnnounce
   return { announced_on, announcement_url };
 }
 
-/** แอดมินตั้งวันประกาศและลิงก์ประกาศของฉบับที่มีอยู่แล้ว (ว่างทั้งคู่ = เอาออกจากหน้าประกาศใหม่) */
+/**
+ * แอดมินตั้งวันประกาศและลิงก์ประกาศของฉบับที่มีอยู่แล้ว (ว่างทั้งคู่ = เอาออกจากหน้าประกาศใหม่)
+ * ปุ่ม "เอาออกจากหน้าประกาศ" ส่ง clear=1 มา: ล้างทั้งคู่โดยไม่สนค่าที่ค้างอยู่ในช่อง
+ */
 export function parseEditionAnnouncement(get: Get): Result<{ id: number } & EditionAnnouncement> {
   const errors: Record<string, string> = {};
   const id = int(get, "editionId", 1, Number.MAX_SAFE_INTEGER, errors, "ฉบับ");
-  const data = announcement(get, errors);
+  const data = get("clear") === "1" ? { announced_on: null, announcement_url: null } : announcement(get, errors);
   if (Object.keys(errors).length) return { ok: false, errors };
   return { ok: true, data: { id, ...data } };
 }

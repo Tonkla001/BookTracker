@@ -100,6 +100,11 @@ test("วันประกาศของฉบับ: ต้องมีลิ
     const r = parseEditionAnnouncement(from({ editionId: "3", ...o }));
     return r.ok ? [] : Object.keys(r.errors).sort();
   };
+  // ปุ่มเอาออกจากหน้าประกาศ: ล้างทั้งคู่ แม้ในช่องจะมีค่าค้างหรือค่าผิดอยู่
+  assert.deepEqual(parseEditionAnnouncement(from({ editionId: "3", clear: "1", announcedOn: "xx", announcementUrl: url })), {
+    ok: true,
+    data: { id: 3, announced_on: null, announcement_url: null },
+  });
   assert.deepEqual(errorsOf({ announcedOn: "2026-12-15" }), ["announcementUrl"]);
   assert.deepEqual(errorsOf({ announcementUrl: url }), ["announcedOn"]);
   assert.deepEqual(errorsOf({ announcedOn: "31/02/2026", announcementUrl: url }), ["announcedOn"]);

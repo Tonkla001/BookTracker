@@ -239,11 +239,14 @@ export function EditionAnnouncementControl({
   announcedOn,
   announcementUrl,
   label,
+  trigger,
 }: {
   editionId: number;
   announcedOn: string | null;
   announcementUrl: string | null;
   label: string;
+  /** ข้อความบนปุ่มเปิดหน้าต่าง (ค่าเริ่มต้นใช้ในหน้าเรื่อง) */
+  trigger?: string;
 }) {
   const dialog = useRef<HTMLDialogElement>(null);
   const [state, action] = useActionState(editionAnnouncementWithToast, null);
@@ -262,7 +265,7 @@ export function EditionAnnouncementControl({
         aria-label={`ตั้งวันประกาศของ ${label}`}
         className="rounded-lg px-2 py-1.5 text-sm text-slate-400 hover:bg-slate-800 hover:text-slate-100"
       >
-        {announcedOn ? "ประกาศ ✓" : "วันประกาศ"}
+        {trigger ?? (announcedOn ? "ประกาศ ✓" : "วันประกาศ")}
       </button>
       <dialog ref={dialog} aria-labelledby={`${ids}-title`} className={dialogClass}>
         <form action={action} className="flex flex-col gap-3 text-left">
@@ -312,6 +315,16 @@ export function EditionAnnouncementControl({
               ยกเลิก
             </button>
           </div>
+          {announcedOn && (
+            // ล้างวันประกาศและลิงก์ ฉบับยังอยู่บนเว็บตามเดิม (ลบทั้งฉบับใช้ปุ่ม "ลบฉบับ" ในหน้าเรื่อง)
+            <SubmitButton
+              name="clear"
+              value="1"
+              className="rounded-lg px-4 py-2 text-sm text-red-300 hover:bg-red-500/10"
+            >
+              เอาออกจากหน้าประกาศใหม่
+            </SubmitButton>
+          )}
         </form>
       </dialog>
     </>

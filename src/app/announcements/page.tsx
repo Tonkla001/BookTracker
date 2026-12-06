@@ -4,7 +4,9 @@ import { Suspense } from "react";
 import { connection } from "next/server";
 import { AnnouncementList } from "@/components/announcements";
 import { parsePublisherFilter, publishersWithCounts } from "@/lib/announcements";
+import { getCurrentUser } from "@/lib/auth";
 import { getAnnouncements, todayInBangkok } from "@/lib/data";
+import { isAdmin } from "@/lib/submissions";
 import { publisherLabel } from "@/lib/sample-data";
 
 export const metadata: Metadata = {
@@ -32,7 +34,7 @@ async function Announcements({ searchParams }: { searchParams: PageProps<"/annou
   await connection();
   const { publisher } = await searchParams;
   const today = todayInBangkok();
-  const all = await getAnnouncements();
+  const [all, admin] = await Promise.all([getAnnouncements(), getCurrentUser().then(isAdmin)]);
   const publishers = publishersWithCounts(all);
   const selected = parsePublisherFilter(publisher);
   const active = publishers.some((p) => p.publisher.id === selected) ? selected : null;
@@ -74,7 +76,7 @@ async function Announcements({ searchParams }: { searchParams: PageProps<"/annou
           ))}
         </nav>
       )}
-      <AnnouncementList editions={shown} today={today} />
+      <AnnouncementList editions={shown} today={today} admin={admin} />
     </>
   );
 }
