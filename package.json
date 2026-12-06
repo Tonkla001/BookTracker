@@ -11,6 +11,7 @@
     "test": "node --test src/**/*.test.ts",
     "test:sql": "node --test supabase/tests/*.test.mts",
     "test:e2e": "playwright test",
+    "screenshots": "node scripts/screenshots.mts",
     "check:supabase": "node --env-file-if-exists=.env.local scripts/check-supabase.mts"
   },
   "dependencies": {
