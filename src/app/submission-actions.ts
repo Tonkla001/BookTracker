@@ -193,7 +193,7 @@ function missingAnnouncementColumns(error: { code?: string; message: string }): 
     : null;
 }
 
-/** แอดมินตั้งวันประกาศและลิงก์ประกาศของฉบับ (ปุ่มในหน้าเรื่อง) ว่างทั้งคู่ = เอาออกจากหน้าประกาศใหม่ */
+/** แอดมินตั้งวันประกาศและลิงก์ประกาศของฉบับ (ปุ่มในหน้าเรื่อง) ว่างทั้งคู่ = เอาออกจากหน้าลิขสิทธิ์ใหม่ */
 export async function updateEditionAnnouncement(_prev: FormState, formData: FormData): Promise<FormState> {
   const denied = await adminError();
   if (denied) return { ok: false, message: denied };
@@ -213,7 +213,7 @@ export async function updateEditionAnnouncement(_prev: FormState, formData: Form
   }
   if (data.length === 0) return { ok: false, message: "ไม่พบฉบับนี้ อาจถูกลบไปแล้ว ลองรีเฟรชหน้า" };
   refresh();
-  return { ok: true, message: announced_on ? "บันทึกวันประกาศแล้ว ฉบับนี้ขึ้นในหน้าประกาศใหม่" : "เอาฉบับนี้ออกจากหน้าประกาศใหม่แล้ว" };
+  return { ok: true, message: announced_on ? "บันทึกวันประกาศลิขสิทธิ์แล้ว ฉบับนี้ขึ้นในหน้าลิขสิทธิ์ใหม่" : "เอาฉบับนี้ออกจากหน้าลิขสิทธิ์ใหม่แล้ว" };
 }
 
 /** แอดมินตั้ง AniList ของฉบับที่มีอยู่แล้ว (ปุ่มในหน้าเรื่อง) ช่องว่าง = กลับไปใช้ของเรื่อง */

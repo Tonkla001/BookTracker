@@ -259,7 +259,7 @@ export async function getSeriesBySlug(slug: string): Promise<{ series: Series; e
   };
 }
 
-/** ฉบับไทยที่สำนักพิมพ์ประกาศ เรียงจากประกาศล่าสุด (หน้าประกาศใหม่ และส่วนประกาศล่าสุดในหน้าแรก) */
+/** ฉบับไทยที่สำนักพิมพ์ประกาศ เรียงจากประกาศล่าสุด (หน้าลิขสิทธิ์ใหม่ และส่วนลิขสิทธิ์ใหม่ล่าสุดในหน้าแรก) */
 export async function getAnnouncements(limit = 100): Promise<EditionDetail[]> {
   return withAniList(real(await getAnnouncementsRaw(limit)), editionOwnAniList);
 }

@@ -231,7 +231,7 @@ export function EditionAniListControl({ editionId, anilistId, label }: { edition
 }
 
 /**
- * ปุ่มแอดมินใส่วันที่สำนักพิมพ์ประกาศฉบับนี้และลิงก์ประกาศ ฉบับที่มีวันประกาศจะขึ้นในหน้าประกาศใหม่
+ * ปุ่มแอดมินใส่วันที่สำนักพิมพ์ประกาศลิขสิทธิ์ฉบับนี้และลิงก์ประกาศ ฉบับที่มีวันประกาศจะขึ้นในหน้าลิขสิทธิ์ใหม่
  * ว่างทั้งคู่ = เอาออกจากหน้านั้น (ฝั่งเซิร์ฟเวอร์และฐานข้อมูลเช็กว่ามีวันที่ต้องมีลิงก์)
  */
 export function EditionAnnouncementControl({
@@ -262,7 +262,7 @@ export function EditionAnnouncementControl({
       <button
         type="button"
         onClick={() => dialog.current?.showModal()}
-        aria-label={`ตั้งวันประกาศของ ${label}`}
+        aria-label={`ตั้งวันประกาศลิขสิทธิ์ของ ${label}`}
         className="rounded-lg px-2 py-1.5 text-sm text-slate-400 hover:bg-slate-800 hover:text-slate-100"
       >
         {trigger ?? (announcedOn ? "ประกาศ ✓" : "วันประกาศ")}
@@ -270,12 +270,14 @@ export function EditionAnnouncementControl({
       <dialog ref={dialog} aria-labelledby={`${ids}-title`} className={dialogClass}>
         <form action={action} className="flex flex-col gap-3 text-left">
           <h2 id={`${ids}-title`} className="text-lg font-bold">
-            วันประกาศของ {label}
+            วันประกาศลิขสิทธิ์ของ {label}
           </h2>
-          <p className="text-xs text-slate-400">ใส่แล้วฉบับนี้ขึ้นในหน้าประกาศใหม่ เว้นว่างทั้งสองช่อง = เอาออกจากหน้านั้น</p>
+          <p className="text-xs text-slate-400">
+            ใช้โพสต์ประกาศลิขสิทธิ์ของสำนักพิมพ์ (ไม่ใช่ประกาศหนังสือออกประจำเดือน) ถ้าไม่มี ใช้โพสต์แรกที่บอกว่าจะออกเรื่องนี้ เช่น &quot;เล่ม 1 NEW!!&quot;
+          </p>
           <input type="hidden" name="editionId" value={editionId} />
           <label className="flex flex-col gap-1 text-sm">
-            วันที่สำนักพิมพ์ประกาศ
+            วันที่ประกาศลิขสิทธิ์
             <input
               name="announcedOn"
               type="date"
@@ -286,7 +288,7 @@ export function EditionAnnouncementControl({
             {failed?.errors?.announcedOn && <span className="text-xs text-red-300">{failed.errors.announcedOn}</span>}
           </label>
           <label className="flex flex-col gap-1 text-sm">
-            ลิงก์ประกาศทางการ
+            ลิงก์ประกาศลิขสิทธิ์
             <input
               name="announcementUrl"
               type="url"
@@ -322,7 +324,7 @@ export function EditionAnnouncementControl({
               value="1"
               className="rounded-lg px-4 py-2 text-sm text-red-300 hover:bg-red-500/10"
             >
-              เอาออกจากหน้าประกาศใหม่
+              เอาออกจากหน้าลิขสิทธิ์ใหม่
             </SubmitButton>
           )}
         </form>

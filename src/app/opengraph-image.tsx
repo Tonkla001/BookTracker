@@ -6,7 +6,7 @@ export const alt = "NextVol: รวมประกาศมังงะและ
 export const size = { width: 1200, height: 630 };
 export const contentType = "image/png";
 
-const THAI_LINE = "สนพ. ไหนประกาศเรื่องใหม่อะไรบ้าง? รวมประกาศมังงะและไลท์โนเวลฉบับแปลไทย";
+const THAI_LINE = "สนพ. ไหนประกาศลิขสิทธิ์เรื่องใหม่อะไรบ้าง? รวมประกาศมังงะและไลท์โนเวลฉบับแปลไทย";
 const EN_LINE = "Release calendar · Bookshelf · Buylist";
 
 const SPINES = [

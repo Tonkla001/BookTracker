@@ -223,7 +223,7 @@ function EditionSection({
 
       {edition.announced_on && edition.announcement_url && (
         <p className="-mt-2 mb-4 text-sm text-slate-400">
-          สำนักพิมพ์ประกาศเมื่อ {thaiDate(edition.announced_on)} ·{" "}
+          ประกาศลิขสิทธิ์เมื่อ {thaiDate(edition.announced_on)} ·{" "}
           <a
             href={edition.announcement_url}
             target="_blank"

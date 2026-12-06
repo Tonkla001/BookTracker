@@ -22,7 +22,7 @@ export const series: Series[] = [
   { id: 6, slug: "frieren", anilist_id: 118586, title_th: "คำอธิษฐานในวันที่จากลา Frieren", title_en: "Frieren" },
 ];
 
-// announced_on: วันที่ประกาศฉบับไทย (สมมติ) ใช้ในหน้าประกาศใหม่ ลิงก์ประกาศของข้อมูลตัวอย่างชี้ไป example.com
+// announced_on: วันที่ประกาศฉบับไทย (สมมติ) ใช้ในหน้าลิขสิทธิ์ใหม่ ลิงก์ประกาศของข้อมูลตัวอย่างชี้ไป example.com
 const announced = (id: number, date: string) => ({ announced_on: date, announcement_url: `https://example.com/sample-announcement/${id}` });
 
 export const editions: Edition[] = [

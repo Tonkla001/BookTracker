@@ -10,17 +10,17 @@ import { isAdmin } from "@/lib/submissions";
 import { publisherLabel } from "@/lib/sample-data";
 
 export const metadata: Metadata = {
-  title: "ประกาศเรื่องใหม่ – NextVol",
-  description: "สำนักพิมพ์ไหนประกาศมังงะหรือไลท์โนเวลฉบับแปลไทยเรื่องใหม่อะไรบ้าง เรียงจากประกาศล่าสุด พร้อมลิงก์ประกาศทางการ",
+  title: "ประกาศลิขสิทธิ์ใหม่ – NextVol",
+  description: "สำนักพิมพ์ไทยไหนประกาศลิขสิทธิ์มังงะหรือไลท์โนเวลเรื่องใหม่อะไรบ้าง เรียงจากประกาศล่าสุด พร้อมลิงก์ประกาศทางการ",
 };
 
 export default function AnnouncementsPage(props: PageProps<"/announcements">) {
   return (
     <div className="flex flex-col gap-6">
       <div>
-        <h1 className="text-2xl font-bold">ประกาศเรื่องใหม่</h1>
+        <h1 className="text-2xl font-bold">ประกาศลิขสิทธิ์ใหม่</h1>
         <p className="mt-1 text-sm text-slate-400">
-          มังงะและไลท์โนเวลฉบับแปลไทยที่สำนักพิมพ์ประกาศ เรียงจากประกาศล่าสุด กด &quot;ประกาศ ↗&quot; เพื่อเปิดประกาศทางการของสำนักพิมพ์
+          มังงะและไลท์โนเวลที่สำนักพิมพ์ไทยประกาศว่าได้ลิขสิทธิ์ เรียงจากประกาศล่าสุด กด &quot;ประกาศ ↗&quot; เพื่อเปิดประกาศทางการของสำนักพิมพ์
         </p>
       </div>
       <Suspense fallback={<div className="h-72 skeleton rounded-xl" />}>
@@ -43,7 +43,7 @@ async function Announcements({ searchParams }: { searchParams: PageProps<"/annou
   if (all.length === 0) {
     return (
       <p className="rounded-xl border border-dashed border-slate-700 p-8 text-center text-slate-400">
-        ยังไม่มีประกาศเรื่องใหม่ ดู
+        ยังไม่มีประกาศลิขสิทธิ์ใหม่ ดู
         <Link href="/search" className="text-blue-400 underline-offset-2 hover:underline">
           ทุกเรื่อง
         </Link>

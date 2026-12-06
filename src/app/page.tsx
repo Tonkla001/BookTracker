@@ -19,7 +19,7 @@ export default function Home() {
         <Suspense>
           <CoverMarquee />
         </Suspense>
-        <h1 className="text-3xl font-bold sm:text-4xl">สนพ. ไหนประกาศเรื่องใหม่อะไรบ้าง?</h1>
+        <h1 className="text-3xl font-bold sm:text-4xl">สนพ. ไหนประกาศลิขสิทธิ์เรื่องใหม่อะไรบ้าง?</h1>
         <p className="max-w-xl text-blue-100">
           รวมประกาศมังงะและไลท์โนเวลฉบับแปลไทยของแต่ละสำนักพิมพ์ไว้ในที่เดียว ทุกรายการมีลิงก์กลับไปที่ประกาศทางการ
         </p>
@@ -31,7 +31,7 @@ export default function Home() {
 
       <section>
         <div className="mb-4 flex items-baseline justify-between">
-          <h2 className="text-xl font-bold">ประกาศล่าสุด</h2>
+          <h2 className="text-xl font-bold">ลิขสิทธิ์ใหม่ล่าสุด</h2>
           <Link href="/announcements" className="text-sm text-blue-400 hover:underline">
             ดูประกาศทั้งหมด →
           </Link>
@@ -116,11 +116,11 @@ async function GuestCta() {
   );
 }
 
-/** ประกาศเรื่องใหม่ 5 รายการล่าสุด (หน้าเต็มอยู่ที่ /announcements) */
+/** ประกาศลิขสิทธิ์ใหม่ 5 รายการล่าสุด (หน้าเต็มอยู่ที่ /announcements) */
 async function LatestAnnouncements() {
   await connection();
   const latest = await getAnnouncements(5);
-  if (latest.length === 0) return <p className="text-slate-400">ยังไม่มีประกาศเรื่องใหม่</p>;
+  if (latest.length === 0) return <p className="text-slate-400">ยังไม่มีประกาศลิขสิทธิ์ใหม่</p>;
   return <AnnouncementList editions={latest} today={todayInBangkok()} />;
 }
 

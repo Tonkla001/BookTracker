@@ -41,10 +41,10 @@ test("ลิงก์เกี่ยวกับและติดต่อท�
   await expect(page.getByRole("heading", { level: 2, name: "สำหรับสำนักพิมพ์" })).toBeVisible();
 });
 
-test("หน้าประกาศใหม่: เรียงจากประกาศล่าสุด กรองตามสำนักพิมพ์ และมีลิงก์ประกาศทางการ", async ({ page }) => {
+test("หน้าประกาศลิขสิทธิ์ใหม่: เรียงจากประกาศล่าสุด กรองตามสำนักพิมพ์ และมีลิงก์ประกาศทางการ", async ({ page }) => {
   await page.goto("/");
   await page.getByRole("link", { name: "ดูประกาศทั้งหมด →" }).click();
-  await expect(page.getByRole("heading", { level: 1, name: "ประกาศเรื่องใหม่" })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: "ประกาศลิขสิทธิ์ใหม่" })).toBeVisible();
   const items = page.getByRole("main").getByRole("listitem");
   await expect(items).toHaveCount(3);
   // ล่าสุดก่อน: รีเซทชีวิตฯ ฉบับมังงะ (ประกาศ 28 พ.ย. 2569)

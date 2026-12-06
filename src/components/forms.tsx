@@ -304,9 +304,9 @@ export function AddEditionForm({
 
       <div className="grid gap-4 sm:grid-cols-2">
         <Field
-          label="วันที่สำนักพิมพ์ประกาศ (ไม่บังคับ)"
+          label="วันที่ประกาศลิขสิทธิ์ (ไม่บังคับ)"
           name="announcedOn"
-          hint="ใส่แล้วฉบับนี้ขึ้นในหน้าประกาศใหม่ ต้องใส่ลิงก์ประกาศด้วย"
+          hint="ใช้โพสต์ประกาศลิขสิทธิ์ ถ้าไม่มี ใช้โพสต์แรกที่บอกว่าจะออกเรื่องนี้ (เล่ม 1 NEW!!) ใส่แล้วขึ้นหน้าลิขสิทธิ์ใหม่ ต้องมีลิงก์ด้วย"
           error={err.announcedOn}
         >
           <input
@@ -318,7 +318,7 @@ export function AddEditionForm({
             className={input}
           />
         </Field>
-        <Field label="ลิงก์ประกาศทางการ" name="announcementUrl" error={err.announcementUrl}>
+        <Field label="ลิงก์ประกาศลิขสิทธิ์" name="announcementUrl" error={err.announcementUrl}>
           <input
             id="announcementUrl"
             name="announcementUrl"

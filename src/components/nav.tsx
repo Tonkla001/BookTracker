@@ -8,7 +8,7 @@ import { Icon, type IconName } from "./icons";
 // แถบล่างของมือถือมีที่ 5 ช่อง: "ทุกเรื่อง" ไม่อยู่ในแถบล่าง (ค้นหาได้จากกล่องค้นหาในหน้าแรก)
 const LINKS: { href: string; label: string; icon: IconName; mobileOnly?: boolean; desktopOnly?: boolean }[] = [
   { href: "/", label: "หน้าแรก", icon: "home", mobileOnly: true },
-  { href: "/announcements", label: "ประกาศใหม่", icon: "megaphone" },
+  { href: "/announcements", label: "ลิขสิทธิ์ใหม่", icon: "megaphone" },
   { href: "/search", label: "ทุกเรื่อง", icon: "search", desktopOnly: true },
   { href: "/calendar", label: "ปฏิทิน", icon: "calendar" },
   { href: "/shelf", label: "ชั้นหนังสือ", icon: "shelf" },
